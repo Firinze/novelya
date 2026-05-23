@@ -1,0 +1,71 @@
+export const currentUser = {
+  id: 'user-1',
+  username: 'NightReader',
+  displayName: 'Night Reader',
+  email: 'reader@novelya.com',
+  avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&crop=face',
+  streak: 12,
+  chaptersRead: 1842,
+  novelsCompleted: 7,
+  novelsReading: 4,
+  favoriteGenres: ['Fantasy', 'Action', 'Cultivation'],
+  joinDate: 'January 2024',
+  readingTime: '340h',
+};
+
+export const achievements = [
+  { id: 1, title: 'First Chapter', description: 'Read your first chapter', earned: true },
+  { id: 2, title: 'Week Streak', description: '7-day reading streak', earned: true },
+  { id: 3, title: 'Bookworm', description: 'Read 500 chapters', earned: true },
+  { id: 4, title: 'Month Streak', description: '30-day reading streak', earned: false },
+  { id: 5, title: 'Completionist', description: 'Finish 5 novels', earned: true },
+  { id: 6, title: 'Speed Reader', description: 'Read 10 chapters in one day', earned: false },
+];
+
+export const notifications = [
+  {
+    id: '1',
+    type: 'chapter',
+    title: 'Nouveau chapitre disponible',
+    message: 'Solo Leveling vient d\'etre mis a jour. Chapter 271 is available.',
+    novel: 'Solo Leveling',
+    time: '5 min ago',
+    read: false,
+  },
+  {
+    id: '2',
+    type: 'chapter',
+    title: 'Nouveau chapitre disponible',
+    message: 'Omniscient Reader has released Chapter 552.',
+    novel: 'Omniscient Reader',
+    time: '2h ago',
+    read: false,
+  },
+  {
+    id: '3',
+    type: 'recommendation',
+    title: 'Recommended for you',
+    message: 'Based on your reading history, you might enjoy Lord of the Mysteries.',
+    novel: 'Lord of the Mysteries',
+    time: '1 day ago',
+    read: true,
+  },
+  {
+    id: '4',
+    type: 'streak',
+    title: 'Streak conserve',
+    message: 'Great job! You have maintained a 12-day reading streak.',
+    novel: '',
+    time: '1 day ago',
+    read: true,
+  },
+  {
+    id: '5',
+    type: 'completed',
+    title: 'Novel completed',
+    message: 'A Returner\'s Magic Should Be Special has been completed.',
+    novel: 'A Returner\'s Magic Should Be Special',
+    time: '3 days ago',
+    read: true,
+  },
+];

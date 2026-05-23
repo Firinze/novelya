@@ -1,0 +1,808 @@
+/* ============================
+   Reader Page – Global Layout
+   ============================ */
+
+.readerPage {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ============================
+   Focus Mode
+   ============================ */
+
+/* In focus mode, hide top bar, bottom bar, settings, progress */
+.focusMode .topBar,
+.focusMode .bottomBar,
+.focusMode .progressLinearBar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+.focusMode .bottomBar {
+  transform: translateY(100%);
+}
+
+/* In focus mode the shell takes full height */
+.focusMode .readerShell {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* In focus mode centre the content nicely */
+.focusMode .contentArea {
+  justify-content: center;
+  align-items: flex-start;
+}
+.focusMode .content {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Exit Focus button — floating top-right */
+.exitFocusBtn {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(124, 77, 255, 0.9);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--family-body);
+  box-shadow: 0 4px 20px rgba(124, 77, 255, 0.4);
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  animation: fadeSlideIn 0.25s ease forwards;
+}
+.exitFocusBtn:hover {
+  background: rgba(124, 77, 255, 1);
+  transform: scale(1.04);
+  box-shadow: 0 6px 28px rgba(124, 77, 255, 0.55);
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* ============================
+   Top Bar
+   ============================ */
+
+.topBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-height, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 12px;
+  z-index: 50;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  backdrop-filter: blur(14px);
+}
+
+.backLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 0.85;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+.backLink:hover { opacity: 1; }
+
+.topCenter {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.novelDropdownBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 750;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--family-body);
+  white-space: nowrap;
+  min-width: 0;
+  max-width: min(420px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.novelTitleText {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.verifiedIcon {
+  width: 14px;
+  height: 14px;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.checkTick { stroke-width: 3.5px; }
+.dropdownChevron { color: var(--color-text-muted); flex-shrink: 0; }
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.topBtn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  cursor: pointer;
+  font-family: var(--family-body);
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.topBtn:hover { background: rgba(128, 128, 128, 0.18); }
+
+.topIconBtn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+.topIconBtn:hover { opacity: 1; background: rgba(128, 128, 128, 0.1); }
+
+.notifBadge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  font-size: 8px;
+  font-weight: 800;
+  background: var(--color-primary);
+  color: white;
+  padding: 1px 4px;
+  border-radius: 999px;
+}
+
+.topAvatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+.topAvatar:hover { opacity: 1; }
+
+.topAvatarImg {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(128,128,128,0.25);
+  flex-shrink: 0;
+}
+
+.topAvatarInfo {
+  display: flex;
+  flex-direction: column;
+}
+.topAvatarName { font-size: 11px; font-weight: 700; line-height: 1.1; }
+.topAvatarRole { font-size: 9px; opacity: 0.6; line-height: 1.1; margin-top: 1px; }
+
+/* ============================
+   Shell & Content Area
+   ============================ */
+
+.readerShell {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  padding-top: var(--topbar-height, 56px);
+  padding-bottom: var(--bottom-nav-height, 56px);
+  position: relative;
+  transition: padding 0.3s ease;
+}
+
+/* The scrollable area — no scrollbar visible ever */
+.contentArea {
+  flex: 1;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 40px 24px;
+
+  /* Hide scrollbar — Firefox */
+  scrollbar-width: none;
+  /* Hide scrollbar — IE/Edge */
+  -ms-overflow-style: none;
+}
+/* Hide scrollbar — WebKit */
+.contentArea::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Reading text wrapper */
+.content {
+  max-width: 680px;
+  width: 100%;
+  transition: max-width 0.3s ease;
+}
+
+/* Chapter label + title */
+.chapterLabel {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+  margin-bottom: 8px;
+  font-family: var(--family-body);
+}
+
+.chapterTitle {
+  font-size: 30px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 16px;
+  font-family: var(--family-body);
+  letter-spacing: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.titleDivider {
+  width: 60px;
+  height: 1px;
+  border-bottom: 1px solid;
+  margin: 0 auto 40px;
+}
+
+.paragraph {
+  margin-bottom: 24px;
+  line-height: inherit;
+  font-size: inherit;
+}
+
+/* Drop cap on first paragraph */
+.paragraph:first-of-type::first-letter {
+  font-size: 3.5em;
+  font-weight: 800;
+  float: left;
+  margin: 4px 10px 0 0;
+  line-height: 0.8;
+  color: var(--color-primary);
+  font-family: var(--family-display);
+}
+
+/* Nav arrows — hidden by default, only visible in focus mode */
+.navArrow {
+  display: none;
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: 1px solid rgba(128,128,128,0.2);
+  background: rgba(11,16,32,0.15);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+  transition: all 0.15s;
+}
+.focusMode .navArrow {
+  display: flex;
+}
+.navArrow:hover {
+  border-color: var(--color-primary);
+  background: rgba(124,77,255,0.12);
+  transform: translateY(-50%) scale(1.05);
+}
+
+/* ============================
+   Settings Panel
+   ============================ */
+
+.settingsPanel {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slidePanelIn 0.2s ease forwards;
+}
+
+@keyframes slidePanelIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.settingsPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid rgba(128,128,128,0.12);
+  flex-shrink: 0;
+}
+
+.settingsPanelTitle {
+  font-size: 14px;
+  font-weight: 800;
+  font-family: var(--family-body);
+  letter-spacing: 0.02em;
+}
+
+.settingsPanelClose {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(128,128,128,0.08);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: opacity 0.15s, background 0.15s;
+}
+.settingsPanelClose:hover { opacity: 1; background: rgba(128,128,128,0.15); }
+
+.settingsContent {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128,128,128,0.15) transparent;
+  flex: 1;
+}
+
+.settingSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settingLabel {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+  font-family: var(--family-body);
+}
+
+/* Font row */
+.fontRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selectWrapper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.fontSelect {
+  width: 100%;
+  padding: 8px 28px 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  border: 1px solid;
+  outline: none;
+  font-family: var(--family-body);
+  cursor: pointer;
+  appearance: none;
+}
+
+.selectChevron {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.fontSizeControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fontSizeBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.fontSizeBtn:hover { background: rgba(128,128,128,0.15) !important; }
+
+.fontSizeValue {
+  font-size: 12px;
+  font-weight: 750;
+  min-width: 36px;
+  text-align: center;
+}
+
+/* Align blocks */
+.blocksRow {
+  display: flex;
+  gap: 4px;
+}
+
+.blockBtn {
+  flex: 1;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(128,128,128,0.08);
+  border: 1px solid rgba(128,128,128,0.15);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.blockBtnActive {
+  background: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* Theme swatches */
+.themesRow {
+  display: flex;
+  gap: 8px;
+}
+
+.themeCircle {
+  flex: 1;
+  height: 38px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  font-family: var(--family-body);
+}
+.themeCircleActive {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px rgba(124,77,255,0.25);
+}
+
+/* Toggle */
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggleLabel {
+  font-size: 13px;
+  font-weight: 650;
+  opacity: 0.85;
+}
+
+.toggleSwitch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: rgba(128,128,128,0.2);
+  position: relative;
+  cursor: pointer;
+  border: none;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggleSwitchOn { background: var(--color-primary) !important; }
+
+.toggleThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.2s;
+  display: block;
+}
+.toggleSwitchOn .toggleThumb { transform: translateX(20px); }
+
+/* Reset */
+.resetBtn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: none;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--family-body);
+  transition: all 0.15s;
+  opacity: 0.75;
+}
+.resetBtn:hover { opacity: 1; background: rgba(128,128,128,0.08); }
+
+/* ============================
+   Progress Bar — lives inside the bottom bar
+   ============================ */
+
+.progressLinearBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(128,128,128,0.12);
+  pointer-events: none;
+}
+
+.progressLinearFill {
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+  border-radius: 0 3px 3px 0;
+}
+
+/* ============================
+   Bottom Bar
+   ============================ */
+
+.bottomBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--bottom-nav-height, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 12px;
+  z-index: 40;
+  /* IMPORTANT: relative so the progress bar can be absolute inside */
+  position: fixed;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  backdrop-filter: blur(14px);
+  /* Allow absolute children */
+  overflow: visible;
+}
+
+.navBtn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+.navBtn:hover { opacity: 1; }
+
+.navBtnDisabled {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.3;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.bottomControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bottomIconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s;
+  background: rgba(128,128,128,0.08);
+}
+.bottomIconBtn:hover { background: rgba(128,128,128,0.15); }
+
+.chatBtn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(128,128,128,0.08);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: var(--family-body);
+}
+.chatBtn:hover { background: rgba(128,128,128,0.15); }
+
+.chatBadge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 999px;
+}
+
+/* Nav arrows hidden by default */
+.navArrow { display: none; }
+
+/* ============================
+   Responsive — Tablet (≤ 900px)
+   ============================ */
+
+@media (max-width: 900px) {
+  .topAvatarInfo { display: none; }
+  .topBtn span { display: none; }
+  .topBtn { padding: 6px 8px; }
+
+  /* Settings panel: fixed overlay from right */
+  .settingsPanel {
+    position: fixed;
+    bottom: var(--bottom-nav-height, 56px);
+    right: 0;
+    top: var(--topbar-height, 56px);
+    width: 260px;
+    z-index: 45;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.2);
+    animation: slidePanelInMobile 0.22s ease forwards;
+  }
+}
+
+@keyframes slidePanelInMobile {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================
+   Responsive — Mobile (≤ 640px)
+   ============================ */
+
+@media (max-width: 640px) {
+  .topBar {
+    padding: 0 12px;
+    gap: 6px;
+    height: 48px;
+  }
+  .bottomBar {
+    padding: 0 12px;
+    gap: 6px;
+    height: 50px;
+  }
+
+  /* Mobile top bar: only title (center) + Focus button */
+  /* Hide: back link, all icon buttons, avatar */
+  .backLink { display: none; }
+  .topIconBtn { display: none; }
+  .topAvatar { display: none; }
+  /* The topBtn (Focus Mode) stays visible */
+  /* The topCenter (novel title) stays visible */
+
+  /* Smaller nav text */
+  .navBtn { font-size: 12px; gap: 3px; }
+
+  /* Content padding */
+  .contentArea { padding: 20px 14px; }
+
+  /* Nav arrows never show on mobile */
+  .focusMode .navArrow { display: none; }
+
+  /* Settings panel: bottom sheet */
+  .settingsPanel {
+    position: fixed;
+    bottom: 50px; /* height of bottom bar on mobile */
+    left: 0;
+    right: 0;
+    top: auto;
+    width: 100%;
+    height: 62vh;
+    border-radius: 18px 18px 0 0;
+    z-index: 60;
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.3);
+    animation: slideUpPanel 0.25s ease forwards;
+  }
+
+  @keyframes slideUpPanel {
+    from { opacity: 0; transform: translateY(100%); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .settingsContent { overflow-y: auto; }
+
+  /* Shell padding */
+  .readerShell {
+    padding-top: 48px;
+    padding-bottom: 50px;
+  }
+
+  /* Exit focus button smaller */
+  .exitFocusBtn {
+    top: 10px;
+    right: 12px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}

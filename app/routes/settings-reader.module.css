@@ -1,0 +1,30 @@
+.page { padding: var(--space-6); max-width: 600px; }
+.header { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
+.backLink { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--color-text-secondary); text-decoration: none; transition: color var(--transition-fast); }
+.backLink:hover { color: var(--color-primary); }
+.pageTitle { font-size: 24px; font-weight: 700; color: var(--color-text); }
+.sections { display: flex; flex-direction: column; gap: var(--space-5); }
+.section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.sectionTitle { font-size: 16px; font-weight: 700; color: var(--color-text); }
+.formGroup { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.select { padding: 10px 14px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 14px; color: var(--color-text); font-family: var(--family-body); outline: none; cursor: pointer; }
+.sliderRow { display: flex; align-items: center; gap: 10px; }
+.sliderBtn { padding: 6px 12px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--color-text); font-family: var(--family-body); transition: all var(--transition-fast); }
+.sliderBtn:hover { border-color: var(--color-primary); }
+.slider { flex: 1; accent-color: var(--color-primary); }
+.themeRow { display: flex; gap: var(--space-3); }
+.themeBtn { flex: 1; padding: 10px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 14px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; font-family: var(--family-body); transition: all var(--transition-fast); }
+.themeBtn:hover { border-color: var(--color-primary); }
+.themeBtnActive { border-color: var(--color-primary) !important; color: var(--color-primary) !important; background: rgba(124,77,255,0.06) !important; }
+.toggleRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.toggleLabel { font-size: 14px; font-weight: 600; color: var(--color-text); margin-bottom: 2px; }
+.toggleDesc { font-size: 12px; color: var(--color-text-muted); }
+.toggle { width: 44px; height: 24px; border-radius: 12px; background: var(--color-border); position: relative; cursor: pointer; border: none; transition: background var(--transition-fast); flex-shrink: 0; }
+.toggleOn { background: var(--color-primary); }
+.toggleThumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform var(--transition-fast); display: block; }
+.toggleOn .toggleThumb { transform: translateX(20px); }
+.preview { padding: var(--space-5); background: var(--color-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border); color: var(--color-text); line-height: 1.8; font-family: 'Merriweather', serif; }
+.saveBtn { padding: 12px 28px; background: var(--color-primary); color: white; border-radius: var(--radius-md); font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: var(--family-body); width: fit-content; transition: background var(--transition-fast); }
+.saveBtn:hover { background: var(--color-primary-hover); }
+@media (max-width: 640px) { .page { padding: var(--space-4); } }

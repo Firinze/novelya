@@ -1,0 +1,26 @@
+.page { padding: var(--space-6); max-width: 600px; }
+.header { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
+.backLink { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--color-text-secondary); text-decoration: none; transition: color var(--transition-fast); }
+.backLink:hover { color: var(--color-primary); }
+.pageTitle { font-size: 24px; font-weight: 700; color: var(--color-text); }
+.sections { display: flex; flex-direction: column; gap: var(--space-5); }
+.section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.sectionTitle { font-size: 16px; font-weight: 700; color: var(--color-text); }
+.themeGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+.themeCard { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: var(--space-5); background: var(--color-bg); border: 2px solid var(--color-border); border-radius: var(--radius-lg); cursor: pointer; font-family: var(--family-body); transition: all var(--transition-fast); }
+.themeCard:hover { border-color: var(--color-primary); }
+.themeCardActive { border-color: var(--color-primary) !important; background: rgba(124,77,255,0.06) !important; }
+.themeIcon { color: var(--color-text-secondary); }
+.themeCardActive .themeIcon { color: var(--color-primary); }
+.themeLabel { font-size: 14px; font-weight: 700; color: var(--color-text); }
+.themeDesc { font-size: 12px; color: var(--color-text-muted); text-align: center; }
+.accentRow { display: flex; gap: var(--space-3); }
+.accentBtn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: all var(--transition-fast); }
+.accentBtnActive { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px currentColor; }
+.fontSizeRow { display: flex; gap: var(--space-2); }
+.fontSizeBtn { flex: 1; padding: 10px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 14px; font-weight: 500; color: var(--color-text-secondary); cursor: pointer; font-family: var(--family-body); transition: all var(--transition-fast); }
+.fontSizeBtn:hover { border-color: var(--color-primary); }
+.fontSizeBtnActive { border-color: var(--color-primary) !important; color: var(--color-primary) !important; background: rgba(124,77,255,0.06) !important; }
+.saveBtn { padding: 12px 28px; background: var(--color-primary); color: white; border-radius: var(--radius-md); font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: var(--family-body); width: fit-content; transition: background var(--transition-fast); }
+.saveBtn:hover { background: var(--color-primary-hover); }
+@media (max-width: 640px) { .page { padding: var(--space-4); } .themeGrid { grid-template-columns: 1fr 1fr; } }

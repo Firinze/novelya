@@ -1,0 +1,223 @@
+export interface Novel {
+  id: string;
+  title: string;
+  author: string;
+  cover: string;
+  genre: string;
+  tags: string[];
+  status: 'Ongoing' | 'Completed' | 'Hiatus';
+  chapters: number;
+  views: string;
+  followers: string;
+  rating: number;
+  synopsis: string;
+  lastUpdate: string;
+  currentChapter?: number;
+  progress?: number;
+}
+
+export const novels: Novel[] = [
+  {
+    id: '1',
+    title: 'Solo Leveling',
+    author: 'Chugong',
+    cover: '/novels/solo-leveling.jpg',
+    genre: 'Fantasy',
+    tags: ['Overpowered MC', 'Dungeon', 'Leveling System', 'Weak to Strong'],
+    status: 'Completed',
+    chapters: 179,
+    views: '48.2M',
+    followers: '1.2M',
+    rating: 4.8,
+    synopsis: 'In a world where hunters must battle deadly monsters to protect humanity, Sung Jinwoo, the weakest of all hunters, is given a second chance to grow through a mysterious quest system.',
+    lastUpdate: '2 days ago',
+    currentChapter: 179,
+    progress: 100,
+  },
+  {
+    id: '2',
+    title: 'The Beginning After the End',
+    author: 'TurtleMe',
+    cover: '/novels/beginning-after-end.jpg',
+    genre: 'Action',
+    tags: ['Reincarnation', 'Magic', 'Adventure'],
+    status: 'Ongoing',
+    chapters: 122,
+    views: '28.4M',
+    followers: '760K',
+    rating: 4.7,
+    synopsis: 'King Grey has unrivaled strength, wealth, and prestige in a world governed by martial ability. However, solitude lingers closely behind those with great power.',
+    lastUpdate: '3 days ago',
+    currentChapter: 122,
+    progress: 80,
+  },
+  {
+    id: '3',
+    title: 'I Regressed to My Ruined Family',
+    author: 'Sanjee',
+    cover: '/novels/regressed-family.jpg',
+    genre: 'System',
+    tags: ['Regression', 'System', 'Family Drama', 'Overpowered'],
+    status: 'Ongoing',
+    chapters: 233,
+    views: '12.4M',
+    followers: '310K',
+    rating: 4.8,
+    synopsis: 'A warrior regresses back to his past to save his ruined family from destruction using his knowledge of the future and a mysterious system.',
+    lastUpdate: '1 day ago',
+    currentChapter: 233,
+    progress: 75,
+  },
+  {
+    id: '4',
+    title: 'Omniscient Reader\'s Viewpoint',
+    author: 'sing N song',
+    cover: '/novels/omniscient-reader.jpg',
+    genre: 'Fantasy',
+    tags: ['Reincarnation', 'System', 'Apocalypse'],
+    status: 'Completed',
+    chapters: 195,
+    views: '32.1M',
+    followers: '890K',
+    rating: 4.8,
+    synopsis: 'Only I know the end of this world. One day our MC finds himself stuck in the world of his favorite webnovel.',
+    lastUpdate: '1 week ago',
+    currentChapter: 195,
+    progress: 92,
+  },
+  {
+    id: '5',
+    title: 'The Legend of the Northern Blade',
+    author: 'Woo-Gak',
+    cover: '/novels/northern-blade.jpg',
+    genre: 'Action',
+    tags: ['Martial Arts', 'Revenge', 'Overpowered MC'],
+    status: 'Ongoing',
+    chapters: 85,
+    views: '15.6M',
+    followers: '420K',
+    rating: 4.7,
+    synopsis: 'For decades, the brave warriors of the Northern Heavenly Sect battled the Silent Night to protect the world. When the sect is destroyed, the leader\'s son survives.',
+    lastUpdate: '5 hours ago',
+    currentChapter: 85,
+    progress: 50,
+  },
+  {
+    id: '6',
+    title: 'Revenge of the Iron-Blooded Sword',
+    author: 'Main Character',
+    cover: '/novels/iron-blooded-sword.jpg',
+    genre: 'Reincarnation',
+    tags: ['Revenge', 'Swordmaster', 'Dark Fantasy'],
+    status: 'Ongoing',
+    chapters: 147,
+    views: '9.8M',
+    followers: '250K',
+    rating: 4.5,
+    synopsis: 'The loyal hound of the Baskerville clan, Vikir, is executed for crimes he didn\'t commit. Reborn, he seeks his bloody revenge.',
+    lastUpdate: '12 hours ago',
+    currentChapter: 147,
+    progress: 30,
+  },
+  {
+    id: '7',
+    title: 'A Returner`s Magic Should Be Special',
+    author: 'Wookjakga',
+    cover: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?w=300&h=420&fit=crop',
+    genre: 'Fantasy',
+    tags: ['Time Travel', 'Magic', 'Academy'],
+    status: 'Completed',
+    chapters: 270,
+    views: '14.2M',
+    followers: '380K',
+    rating: 4.6,
+    synopsis: 'After surviving the Shadow Labyrinth, Desir Arman is sent back 13 years into the past, to his days at Hebrion Academy.',
+    lastUpdate: '2 months ago',
+  },
+  {
+    id: '8',
+    title: 'Cultivation Chat Group',
+    author: 'Legend of the Sacred Knight',
+    cover: 'https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=300&h=420&fit=crop',
+    genre: 'Cultivation',
+    tags: ['Cultivation', 'Comedy', 'Modern Day'],
+    status: 'Completed',
+    chapters: 3500,
+    views: '65.4M',
+    followers: '1.5M',
+    rating: 4.4,
+    synopsis: 'One day, Song Shuhang accidentally joined a group chat and discovered a whole new world of cultivation.',
+    lastUpdate: '1 year ago',
+  },
+  {
+    id: '9',
+    title: 'I Am The Monarch',
+    author: 'Cheol Jonggeum',
+    cover: 'https://images.unsplash.com/photo-1501769752-a59efa2298ce?w=300&h=420&fit=crop',
+    genre: 'Action',
+    tags: ['Time Travel', 'Kingdom Building', 'War'],
+    status: 'Completed',
+    chapters: 283,
+    views: '8.9M',
+    followers: '210K',
+    rating: 4.5,
+    synopsis: 'Roan, an ordinary soldier who becomes a spearman, dreams of becoming a Great General. But he dies in a battle without achieving his goal.',
+    lastUpdate: '2 years ago',
+  },
+  {
+    id: '10',
+    title: 'The Death Mage Who Doesn`t Want a Fourth Time',
+    author: 'Densuke',
+    cover: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=300&h=420&fit=crop',
+    genre: 'Fantasy',
+    tags: ['Reincarnation', 'Magic', 'Undead'],
+    status: 'Ongoing',
+    chapters: 420,
+    views: '11.2M',
+    followers: '290K',
+    rating: 4.3,
+    synopsis: 'A man who was reincarnated twice into fantasy worlds is reborn a third time as a baby boy named Vandal.',
+    lastUpdate: '5 days ago',
+  },
+  {
+    id: '11',
+    title: 'Lord of the Mysteries',
+    author: 'Cuttlefish That Loves Diving',
+    cover: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&h=420&fit=crop',
+    genre: 'Fantasy',
+    tags: ['Mystery', 'Victorian', 'Occult', 'Lovecraftian'],
+    status: 'Completed',
+    chapters: 1432,
+    views: '41.8M',
+    followers: '1.1M',
+    rating: 4.9,
+    synopsis: 'Set in a Victorian-like world with Cthulhu Mythos, Zhou Mingrui transmigrates into the body of Klein Moretti.',
+    lastUpdate: '6 months ago',
+  },
+  {
+    id: '12',
+    title: 'Reincarnator',
+    author: 'Alla',
+    cover: 'https://images.unsplash.com/photo-1494500764479-0c8f2919a3d8?w=300&h=420&fit=crop',
+    genre: 'Action',
+    tags: ['Reincarnation', 'Dungeon', 'Overpowered MC'],
+    status: 'Completed',
+    chapters: 430,
+    views: '9.4M',
+    followers: '185K',
+    rating: 4.3,
+    synopsis: "In a dystopian future, humanity is nearing extinction at the hands of a powerful entity called the Abyss. Hansoo Kang, humanity's last hope, returns to the past.",
+    lastUpdate: '1 year ago',
+  },
+];
+
+export const continueReading = novels.filter((n) => n.currentChapter !== undefined);
+export const trendingNovels = novels.slice(0, 6);
+export const latestUpdates = [...novels].sort(() => Math.random() - 0.5).slice(0, 6);
+export const newlyAdded = novels.slice(6, 12);
+export const completedNovels = novels.filter((n) => n.status === 'Completed').slice(0, 6);
+export const popularThisWeek = novels.slice(3, 9);
+export const recommendedNovels = novels.slice(2, 8);
+export const topFantasy = novels.filter((n) => n.genre === 'Fantasy');
+export const topRomance = novels.slice(0, 4);
+export const hiddenGems = novels.filter((n) => parseFloat(n.views) < 15).slice(0, 4);
