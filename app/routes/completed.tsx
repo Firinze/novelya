@@ -1,15 +1,19 @@
-import { Link } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 import { IconCheck, IconStar } from '@tabler/icons-react';
-import { novels } from '~/data/novels';
+import { getNovelsPageData } from '~/models/novelya.server';
 import styles from './completed.module.css';
 
 export function meta() {
   return [{ title: 'Completed Novels — Novelya' }];
 }
 
-const completedNovels = novels.filter((n) => n.status === 'Completed');
+export async function loader() {
+  return getNovelsPageData({ status: 'completed', order: 'rating', limit: 48 });
+}
 
 export default function CompletedPage() {
+  const { novels: completedNovels } = useLoaderData<typeof loader>();
+
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -22,10 +26,12 @@ export default function CompletedPage() {
 
       <div className={styles.grid}>
         {completedNovels.map((novel) => (
-          <Link key={novel.id} to={`/novel/${novel.id}`} className={styles.novelRow}>
-            <img src={novel.cover} alt={novel.title} className={styles.cover} loading="lazy" />
+          <article key={novel.id} className={styles.novelRow}>
+            <Link to={`/novel/${novel.slug}`} aria-label={novel.title}>
+              <img src={novel.cover} alt={novel.title} className={styles.cover} loading="lazy" />
+            </Link>
             <div className={styles.info}>
-              <h3 className={styles.title}>{novel.title}</h3>
+              <Link to={`/novel/${novel.slug}`} className={styles.title}>{novel.title}</Link>
               <p className={styles.author}>{novel.author}</p>
               <p className={styles.synopsis}>{novel.synopsis}</p>
               <div className={styles.meta}>
@@ -34,8 +40,8 @@ export default function CompletedPage() {
                 <span className={styles.metaItem}><IconStar size={11} fill="currentColor" style={{ color: 'var(--color-warning)', verticalAlign: 'middle' }} /> {novel.rating}</span>
               </div>
             </div>
-            <Link to={`/reader/${novel.id}/1`} className={styles.startBtn} onClick={(e) => e.stopPropagation()}>Start Reading</Link>
-          </Link>
+            <Link to={`/reader/${novel.slug}/1`} className={styles.startBtn}>Start Reading</Link>
+          </article>
         ))}
       </div>
     </div>

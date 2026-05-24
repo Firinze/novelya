@@ -1,0 +1,41 @@
+name = "novelya-ingest"
+main = "src/index.ts"
+compatibility_date = "2026-05-24"
+
+compatibility_flags = ["nodejs_compat"]
+
+workers_dev = true
+
+[[r2_buckets]]
+binding = "CONTENT_BUCKET"
+bucket_name = "novelya-assets"
+
+[triggers]
+crons = ["0 */3 * * *"]
+
+[vars]
+ASSET_BUCKET_NAME = "novelya-assets"
+SOURCE_KIND = "novelbin"
+SOURCE_KEY = "novelbin"
+SOURCE_NAME = "NovelBin"
+SOURCE_BASE_URL = "https://novelbin.com"
+SOURCE_RIGHTS_POLICY = "owned"
+INGEST_MAX_NOVELS = "all"
+STORE_CHAPTER_TEXT_IN_R2 = "false"
+NOVELBIN_START_URL = "https://novelbin.com/sort/latest"
+NOVELBIN_BASE_URL = "https://novelbin.com"
+NOVELBIN_MAX_PAGES = "all"
+NOVELBIN_MAX_NOVELS = "all"
+NOVELBIN_MAX_CHAPTERS_PER_NOVEL = "all"
+NOVELBIN_CRON_MAX_PAGES = "1"
+NOVELBIN_CRON_MAX_NOVELS = "5"
+NOVELBIN_CRON_MAX_CHAPTERS_PER_NOVEL = "1"
+NOVELBIN_FETCH_CHAPTER_CONTENT = "true"
+NOVELBIN_CRON_FETCH_CHAPTER_CONTENT = "true"
+NOVELBIN_REQUEST_DELAY_MS = "0"
+
+# Secrets to set with wrangler, never commit real values:
+# wrangler secret put DATABASE_URL --config workers/ingest/wrangler.toml
+# wrangler secret put INGEST_AUTH_TOKEN --config workers/ingest/wrangler.toml
+# Optional:
+# wrangler secret put SOURCE_FEED_URL --config workers/ingest/wrangler.toml

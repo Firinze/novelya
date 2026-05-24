@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   IconSearch,
   IconBell,
@@ -7,17 +7,89 @@ import {
   IconCommand,
 } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
-import { currentUser } from '~/data/user';
+import { categoryNav, discoveryNav, libraryNav, mainNav, settingsNav } from '~/data/navigation';
+import type { PublicUser } from '~/models/novelya.server';
 import styles from './novelya-topbar.module.css';
 
 interface TopbarProps {
   title?: string;
   breadcrumb?: { label: string; href?: string }[];
+  user: PublicUser;
+  unreadCount: number;
 }
 
-export function NovelyaTopbar({ title, breadcrumb }: TopbarProps) {
+function toTitleCase(value: string) {
+  return value
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function getRouteMeta(pathname: string) {
+  const appRoutes = [...mainNav, ...discoveryNav, ...settingsNav];
+  const exactRoute = appRoutes.find((item) => item.to === pathname);
+
+  if (exactRoute) {
+    return {
+      title: exactRoute.label,
+      breadcrumb: exactRoute.to === '/home'
+        ? [{ label: 'Home' }]
+        : [{ label: 'Home', href: '/home' }, { label: exactRoute.label }],
+    };
+  }
+
+  const libraryTab = libraryNav.find((item) => item.to === pathname);
+  if (libraryTab) {
+    return {
+      title: `Library: ${libraryTab.label}`,
+      breadcrumb: [{ label: 'Home', href: '/home' }, { label: 'Library', href: '/library' }, { label: libraryTab.label }],
+    };
+  }
+
+  if (pathname.startsWith('/category/')) {
+    const slug = pathname.split('/').filter(Boolean)[1] ?? '';
+    const category = categoryNav.find((item) => item.to === pathname)?.label ?? toTitleCase(slug);
+    return {
+      title: category,
+      breadcrumb: [{ label: 'Home', href: '/home' }, { label: 'Explore', href: '/explore' }, { label: category }],
+    };
+  }
+
+  if (pathname.startsWith('/novel/')) {
+    const [, , id, child] = pathname.split('/');
+    const label = 'Novel';
+    return {
+      title: child === 'chapters' ? `${label}: Chapters` : label,
+      breadcrumb: [
+        { label: 'Home', href: '/home' },
+        { label: 'Explore', href: '/explore' },
+        child === 'chapters' ? { label, href: `/novel/${id}` } : { label },
+        ...(child === 'chapters' ? [{ label: 'Chapters' }] : []),
+      ],
+    };
+  }
+
+  if (pathname === '/search') {
+    return {
+      title: 'Search Results',
+      breadcrumb: [{ label: 'Home', href: '/home' }, { label: 'Explore', href: '/explore' }, { label: 'Search' }],
+    };
+  }
+
+  return {
+    title: 'Novelya',
+    breadcrumb: [{ label: 'Home', href: '/home' }],
+  };
+}
+
+export function NovelyaTopbar({ title, breadcrumb, user, unreadCount }: TopbarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { resolvedScheme, setColorScheme } = useColorScheme();
+  const routeMeta = getRouteMeta(location.pathname);
+  const resolvedTitle = title ?? routeMeta.title;
+  const resolvedBreadcrumb = breadcrumb ?? routeMeta.breadcrumb;
 
   const toggleTheme = () => {
     setColorScheme(resolvedScheme === 'dark' ? 'light' : 'dark');
@@ -26,9 +98,13 @@ export function NovelyaTopbar({ title, breadcrumb }: TopbarProps) {
   return (
     <header className={styles.topbar}>
       <div className={styles.left}>
-        {breadcrumb && (
+        <Link to="/home" className={styles.mobileLogo} aria-label="Novelya home">
+          <img src="/logo_sombre.png" alt="" className={styles.mobileLogoImg} />
+        </Link>
+        <div className={styles.titleStack}>
+          <span className={styles.pageTitle}>{resolvedTitle}</span>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            {breadcrumb.map((crumb, i) => (
+            {resolvedBreadcrumb.map((crumb, i) => (
               <span key={i} className={styles.breadcrumbItem}>
                 {i > 0 && <span className={styles.breadcrumbSep}>/</span>}
                 {crumb.href ? (
@@ -39,7 +115,7 @@ export function NovelyaTopbar({ title, breadcrumb }: TopbarProps) {
               </span>
             ))}
           </nav>
-        )}
+        </div>
       </div>
 
       <div className={styles.center}>
@@ -59,12 +135,12 @@ export function NovelyaTopbar({ title, breadcrumb }: TopbarProps) {
         </button>
         <Link to="/notifications" className={styles.iconBtn} aria-label="Notifications">
           <IconBell size={18} />
-          <span className={styles.notifBadge}>3</span>
+          {unreadCount > 0 && <span className={styles.notifBadge}>{unreadCount}</span>}
         </Link>
         <Link to="/profile" className={styles.avatar} aria-label="Profile">
-          <img src={currentUser.avatar} alt={currentUser.displayName} className={styles.avatarImg} />
+          <img src={user.avatar} alt={user.displayName} className={styles.avatarImg} />
           <div className={styles.avatarInfo}>
-            <span className={styles.avatarName}>{currentUser.username}</span>
+            <span className={styles.avatarName}>{user.username}</span>
             <span className={styles.avatarRole}>Novice Reader</span>
           </div>
         </Link>

@@ -127,6 +127,7 @@
   background: none;
   border: none;
   cursor: pointer;
+  text-decoration: none;
   font-family: var(--family-body);
   white-space: nowrap;
   min-width: 0;
@@ -491,6 +492,24 @@
   font-weight: 750;
   min-width: 36px;
   text-align: center;
+}
+
+.rangeRow {
+  display: grid;
+  grid-template-columns: 1fr 42px;
+  align-items: center;
+  gap: 10px;
+}
+
+.rangeInput {
+  width: 100%;
+  accent-color: var(--color-primary);
+}
+
+.rangeValue {
+  font-size: 12px;
+  font-weight: 750;
+  text-align: right;
 }
 
 /* Align blocks */

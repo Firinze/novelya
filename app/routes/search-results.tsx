@@ -10,25 +10,15 @@ import {
   IconChevronDown,
   IconCircleCheck,
 } from '@tabler/icons-react';
-import { Link, useSearchParams } from 'react-router';
-import { novels } from '~/data/novels';
-import { Badge } from '~/components/ui/badge/badge';
+import { Link, useLoaderData, useNavigate, useSearchParams } from 'react-router';
+import { getNovelsPageData } from '~/models/novelya.server';
 import styles from './search-results.module.css';
 
 export function meta() {
   return [{ title: 'Search Results — Novelya' }];
 }
 
-const relatedSearches = [
-  'solo leveling ragnarok',
-  'solo leveling manhwa',
-  'solo leveling novel',
-  'solo leveling season 2',
-  'solo leveling jinwoo',
-];
-
 const filterGroups = [
-  { label: 'Genre', values: ['All', 'Action', 'Fantasy', 'Sci-Fi', 'Romance'] },
   { label: 'Status', values: ['All', 'Ongoing', 'Completed', 'Hiatus'] },
   { label: 'Chapters', values: ['Any', '< 100', '100-500', '500+'] },
   { label: 'Rating', values: ['All', '4.5+', '4.0+', '3.5+'] },
@@ -37,19 +27,30 @@ const filterGroups = [
   { label: 'Sort by', values: ['Relevance', 'Latest First', 'Most Popular', 'Best Rating'] },
 ];
 
+export async function loader({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const q = url.searchParams.get('q') ?? '';
+  return getNovelsPageData({ search: q, order: 'latest', limit: 80 });
+}
+
 export default function SearchResultsPage() {
+  const data = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const q = searchParams.get('q') ?? 'solo leveling';
+  const [activeTab, setActiveTab] = useState(0);
+  const [searchSaved, setSearchSaved] = useState(false);
+  const [activePage, setActivePage] = useState(1);
+  const [showKeywordFilter, setShowKeywordFilter] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [sortBy, setSortBy] = useState('Relevance');
 
-  const results = novels.filter((n) =>
-    n.title.toLowerCase().includes(q.toLowerCase()) ||
-    n.genre.toLowerCase().includes(q.toLowerCase()) ||
-    n.tags.some((t) => t.toLowerCase().includes(q.toLowerCase()))
-  );
-
-  const allResults = results.length < 4 ? novels.slice(0, 5) : results;
+  const allResults = data.novels;
+  const relatedSearches = data.genres.slice(0, 5).map((genre) => genre.name);
+  const dynamicFilterGroups = [
+    { label: 'Genre', values: ['All', ...data.genres.slice(0, 8).map((genre) => genre.name)] },
+    ...filterGroups,
+  ];
 
   return (
     <div className={styles.page}>
@@ -61,11 +62,15 @@ export default function SearchResultsPage() {
 
         <div className={styles.tabsRow}>
           <div className={styles.tabsList}>
-            {[`All 562`, `Novels 345`, `Authors 12`, `Genres 8`, `Tags 197`].map((tab, i) => (
-              <button key={i} className={`${styles.tab} ${i === 0 ? styles.tabActive : ''}`}>{tab}</button>
+            {[`All ${allResults.length}`, `Novels ${allResults.length}`, `Genres ${data.genres.length}`].map((tab, i) => (
+              <button key={i} className={`${styles.tab} ${i === activeTab ? styles.tabActive : ''}`} onClick={() => setActiveTab(i)}>
+                {tab}
+              </button>
             ))}
           </div>
-          <button className={styles.saveSearchBtn}><IconBookmark size={14} /> Save Search</button>
+          <button className={styles.saveSearchBtn} onClick={() => setSearchSaved((value) => !value)} aria-pressed={searchSaved}>
+            <IconBookmark size={14} fill={searchSaved ? 'currentColor' : 'none'} /> {searchSaved ? 'Saved' : 'Save Search'}
+          </button>
         </div>
 
         <div className={styles.resultsBar}>
@@ -86,7 +91,7 @@ export default function SearchResultsPage() {
 
         <div className={styles.listView}>
           {allResults.map((novel, idx) => (
-            <Link key={novel.id} to={`/novel/${novel.id}`} className={styles.listRow}>
+            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.listRow}>
               <div className={styles.listCoverWrap}>
                 <img src={novel.cover} alt={novel.title} className={styles.listCover} loading="lazy" />
                 <div className={styles.listRankBadge}>{idx + 1}</div>
@@ -97,7 +102,7 @@ export default function SearchResultsPage() {
               <div className={styles.listInfo}>
                 <div className={styles.listTop}>
                   <span className={styles.listTitle}>{novel.title}</span>
-                  {novel.id === '1' && <span className={styles.suggestTopBadge}>Top</span>}
+                  {idx === 0 && <span className={styles.suggestTopBadge}>Top</span>}
                 </div>
                 <p className={styles.listAuthor}>by {novel.author}</p>
                 <div className={styles.listTags}>
@@ -119,16 +124,30 @@ export default function SearchResultsPage() {
               </div>
               <div className={styles.listActions}>
                 {novel.currentChapter ? (
-                  <button className={styles.continueBtn} onClick={(e) => { e.preventDefault(); window.location.href = `/reader/${novel.id}/${novel.currentChapter}`; }}>
+                  <button
+                    className={styles.continueBtn}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/reader/${novel.slug}/${novel.currentChapter}`);
+                    }}
+                  >
                     Continue Reading<br /><small>Chapter {novel.currentChapter}</small>
                   </button>
                 ) : (
-                  <button className={styles.startBtn} onClick={(e) => { e.preventDefault(); window.location.href = `/reader/${novel.id}/1`; }}>
+                  <button
+                    className={styles.startBtn}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/reader/${novel.slug}/1`);
+                    }}
+                  >
                     Start Reading<br /><small>Chapter 1</small>
                   </button>
                 )}
                 {novel.progress !== undefined && <span className={styles.progressText}>{novel.progress}%</span>}
-                <button className={styles.bookmarkBtn} onClick={(e) => e.preventDefault()} aria-label="Bookmark"><IconBookmark size={15} /></button>
+                <button className={styles.bookmarkBtn} onClick={(e) => { e.preventDefault(); setSearchSaved(true); }} aria-label="Bookmark">
+                  <IconBookmark size={15} fill={searchSaved ? 'currentColor' : 'none'} />
+                </button>
               </div>
             </Link>
           ))}
@@ -136,7 +155,14 @@ export default function SearchResultsPage() {
 
         <div className={styles.pagination}>
           {[1, 2, 3, 4, 5, '...', 18].map((p, i) => (
-            <button key={i} className={`${styles.pageBtn} ${p === 1 ? styles.pageBtnActive : ''}`}>{p}</button>
+            <button
+              key={i}
+              className={`${styles.pageBtn} ${p === activePage ? styles.pageBtnActive : ''}`}
+              disabled={p === '...'}
+              onClick={() => typeof p === 'number' && setActivePage(p)}
+            >
+              {p}
+            </button>
           ))}
         </div>
       </div>
@@ -145,9 +171,9 @@ export default function SearchResultsPage() {
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <h3 className={styles.panelTitle}><IconFilter size={16} /> Filters</h3>
-            <button className={styles.panelReset}>Reset all</button>
+            <button className={styles.panelReset} onClick={() => setSortBy('Relevance')}>Reset all</button>
           </div>
-          {filterGroups.map(({ label }) => (
+          {dynamicFilterGroups.map(({ label }) => (
             <div key={label} className={styles.filterRow}>
               <span className={styles.filterLabel}>{label}</span>
               <div className={styles.filterRowRight}>
@@ -156,18 +182,22 @@ export default function SearchResultsPage() {
               </div>
             </div>
           ))}
-          <button className={styles.applyBtn}><IconFilter size={15} /> Apply Filters</button>
+          <button className={styles.applyBtn} onClick={() => setActivePage(1)}><IconFilter size={15} /> Apply Filters</button>
         </div>
 
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <h3 className={styles.panelTitle}>Active Filters</h3>
-            <button className={styles.panelReset}>Clear all</button>
+            <button className={styles.panelReset} onClick={() => setShowKeywordFilter(false)}>Clear all</button>
           </div>
-          <div className={styles.activeFilter}>
-            <span className={styles.activeFilterLabel}>Keyword: {q}</span>
-            <button className={styles.activeFilterRemove} aria-label="Remove filter"><IconX size={12} /></button>
-          </div>
+          {showKeywordFilter && (
+            <div className={styles.activeFilter}>
+              <span className={styles.activeFilterLabel}>Keyword: {q}</span>
+              <button className={styles.activeFilterRemove} onClick={() => setShowKeywordFilter(false)} aria-label="Remove filter">
+                <IconX size={12} />
+              </button>
+            </div>
+          )}
         </div>
 
         <div className={styles.panel}>

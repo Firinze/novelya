@@ -29,8 +29,8 @@ export default [
     route('newly-added', 'routes/newly-added.tsx'),
     route('completed', 'routes/completed.tsx'),
     route('category/:slug', 'routes/category.tsx'),
-    route('novel/:id', 'routes/novel-detail.tsx'),
-    route('novel/:id/chapters', 'routes/chapter-list.tsx'),
+    route('novel/:slug', 'routes/novel-detail.tsx'),
+    route('novel/:slug/chapters', 'routes/chapter-list.tsx'),
     route('notifications', 'routes/notifications.tsx'),
     route('profile', 'routes/profile.tsx'),
     ...prefix('settings', [
@@ -43,7 +43,7 @@ export default [
   ]),
 
   // Reader (no layout)
-  route('reader/:id/:chapter', 'routes/reader.tsx'),
+  route('reader/:slug/:chapter', 'routes/reader.tsx'),
 
   // 404
   route('*', 'routes/not-found.tsx'),

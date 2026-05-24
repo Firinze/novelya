@@ -5,17 +5,27 @@
   "scripts": {
     "build": "react-router build",
     "dev": "react-router dev",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "node scripts/migrate-database.mjs",
+    "ingest:local": "node scripts/import-novels-data.mjs",
+    "ingest:worker": "node scripts/run-novelbin-worker-sync.mjs",
     "start": "react-router-serve ./build/server/index.js",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc && npm run worker:typecheck",
+    "worker:deploy": "wrangler deploy --config workers/ingest/wrangler.toml",
+    "worker:dev": "wrangler dev --config workers/ingest/wrangler.toml",
+    "worker:typecheck": "tsc -p workers/ingest/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@dazl/color-scheme": "^1.2.1",
     "@hookform/resolvers": "^5.2.2",
+    "@neondatabase/serverless": "^1.0.2",
     "@react-router/node": "^7.15.1",
     "@react-router/serve": "^7.15.1",
     "@tabler/icons-react": "^3.44.0",
     "classnames": "^2.5.1",
+    "drizzle-orm": "^0.45.0",
     "isbot": "^5.1.40",
+    "node-html-parser": "^7.1.0",
     "radix-ui": "^1.4.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
@@ -30,9 +40,11 @@
     "@types/node": "24",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "drizzle-kit": "^0.31.8",
     "prettier": "^3.8.3",
     "typescript": "~6.0.3",
-    "vite": "^8.0.13"
+    "vite": "^8.0.13",
+    "wrangler": "^4.55.0"
   },
   "prettier": {
     "printWidth": 120,

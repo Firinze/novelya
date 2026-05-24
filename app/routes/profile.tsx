@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Form, Link, redirect, useLoaderData } from 'react-router';
 import {
   IconCheck,
   IconEdit,
@@ -14,52 +14,55 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import styles from './profile.module.css';
+import { getProfileData, updateProfile } from '~/models/novelya.server';
 
 export function meta() {
-  return [{ title: 'Seishiro — Profile — Novelya' }];
+  return [{ title: 'Profile — Novelya' }];
+}
+
+export async function loader({ request }: { request: Request }) {
+  return getProfileData(request);
+}
+
+export async function action({ request }: { request: Request }) {
+  await updateProfile(await request.formData(), request);
+  return redirect('/profile');
 }
 
 export default function ProfilePage() {
+  const data = useLoaderData<typeof loader>();
   const [activeTab, setActiveTab] = useState<'Overview' | 'Lists' | 'Reviews' | 'Comments' | 'Bookmarks' | 'Activity'>('Overview');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [avatarEdited, setAvatarEdited] = useState(false);
+  const [connectedSocials, setConnectedSocials] = useState<Set<string>>(new Set(['discord']));
+  const [customLinks, setCustomLinks] = useState<string[]>([]);
 
   const stats = [
-    { label: 'Novels Read', value: '128', sub: 'Across all shelves', icon: IconBook, color: '#7C4DFF' },
-    { label: 'Chapters Read', value: '2,456', sub: 'Total chapters', icon: IconBook, color: '#4DA3FF' },
-    { label: 'Reading Time', value: '248h', sub: '10 days 8 hours', icon: IconClock, color: '#32D583' },
-    { label: 'Reviews', value: '36', sub: 'Public reviews', icon: IconMessage, color: '#FFB547' },
-    { label: 'Followers', value: '142', sub: 'People following', icon: IconUsers, color: '#FF5D73' },
-    { label: 'Following', value: '67', sub: 'Following', icon: IconUsers, color: '#9B6BFF' },
+    { label: 'Novels Read', value: String(data.stats.totalNovels), sub: 'Across all shelves', icon: IconBook, color: '#7C4DFF' },
+    { label: 'Chapters Read', value: String(data.stats.chaptersRead), sub: 'Total chapters', icon: IconBook, color: '#4DA3FF' },
+    { label: 'Reading Time', value: data.stats.readTimeLabel, sub: 'Total time spent', icon: IconClock, color: '#32D583' },
+    { label: 'Reviews', value: String(data.stats.reviews), sub: 'Public reviews', icon: IconMessage, color: '#FFB547' },
+    { label: 'Followers', value: String(data.stats.followers), sub: 'People following', icon: IconUsers, color: '#FF5D73' },
+    { label: 'Following', value: String(data.stats.following), sub: 'Following', icon: IconUsers, color: '#9B6BFF' },
   ];
 
-  const currentlyReading = [
-    { id: '1', title: 'The Shadow Sovereign', chapter: 186, progress: 35, cover: '/novels/solo-leveling.jpg' },
-    { id: '2', title: 'Chronicles of the Frostborn', chapter: 241, progress: 48, cover: '/novels/beginning-after-end.jpg' },
-    { id: '4', title: 'System: Infinite Loading', chapter: 320, progress: 71, cover: '/novels/omniscient-reader.jpg' },
-  ];
-
-  const recentlyCompleted = [
-    { id: '11', title: 'Lord of the Mysteries', chapter: 1432, cover: '/novels/regressed-family.jpg', date: 'May 10, 2024' },
-    { id: '13', title: 'Shadow Slave', chapter: 1347, cover: '/novels/northern-blade.jpg', date: 'Apr 30, 2024' },
-    { id: '14', title: 'The Legendary Moonlight Sculptor', chapter: 1734, cover: '/novels/iron-blooded-sword.jpg', date: 'Apr 20, 2024' },
-    { id: '15', title: 'Trash of the Count\'s Family', chapter: 152, cover: '/novels/solo-leveling.jpg', date: 'Apr 12, 2024' },
-  ];
-
-  const favoriteGenres = ['Fantasy', 'Action', 'Adventure', 'System', 'Reincarnation'];
+  const currentlyReading = data.currentlyReading;
+  const recentlyCompleted = data.recentlyCompleted;
+  const favoriteGenres = data.favoriteGenres;
 
   const aboutMe = [
-    { label: 'Member since', value: 'Nov 18, 2023' },
-    { label: 'Gender', value: 'Male' },
-    { label: 'Location', value: 'Unknown' },
-    { label: 'Language', value: 'English' },
-    { label: 'Reading on', value: 'Web, iOS App' },
+    { label: 'Member since', value: data.user.joinDate },
+    { label: 'Username', value: `@${data.user.username}` },
+    { label: 'Language', value: data.settings?.readerFontFamily ?? 'Merriweather' },
+    { label: 'Reading on', value: 'Web' },
   ];
 
   const readingPreferences = [
-    { label: 'Reading Mode', value: 'Dark' },
-    { label: 'Default View', value: 'Scroll' },
-    { label: 'Text Size', value: 'Medium' },
-    { label: 'Auto Scroll', value: 'On' },
-    { label: 'Highlight Quotes', value: 'On' },
+    { label: 'Reading Mode', value: data.settings?.defaultReadingMode ?? 'scroll' },
+    { label: 'Theme', value: data.settings?.theme ?? 'system' },
+    { label: 'Text Size', value: `${data.settings?.readerFontSize ?? 20}px` },
+    { label: 'Auto Scroll', value: data.settings?.autoScroll ? 'On' : 'Off' },
+    { label: 'Highlight Quotes', value: data.settings?.highlightQuotes ? 'On' : 'Off' },
   ];
 
   return (
@@ -67,29 +70,45 @@ export default function ProfilePage() {
       <div className={styles.container}>
         {/* Banner Block */}
         <div className={styles.bannerBlock}>
-          <div className={styles.bannerBg} style={{ backgroundImage: `url('/hero-character.jpg')` }} />
+          <div className={styles.bannerBg} style={{ backgroundImage: `url('${data.user.banner}')` }} />
           <div className={styles.bannerOverlay} />
           <div className={styles.bannerContent}>
             <div className={styles.avatarWrap}>
-              <img src="/novels/solo-leveling.jpg" alt="" className={styles.avatarImg} />
-              <button className={styles.avatarEditBtn} aria-label="Edit Avatar">
-                <IconEdit size={14} />
+              <img src={data.user.avatar} alt={data.user.displayName} className={styles.avatarImg} />
+              <button
+                className={styles.avatarEditBtn}
+                onClick={() => setAvatarEdited((value) => !value)}
+                aria-label="Edit Avatar"
+                aria-pressed={avatarEdited}
+              >
+                {avatarEdited ? <IconCheck size={14} /> : <IconEdit size={14} />}
               </button>
             </div>
 
             <div className={styles.userMeta}>
               <div className={styles.nameRow}>
-                <span className={styles.displayName}>Seishiro</span>
+                <span className={styles.displayName}>{data.user.displayName}</span>
                 <span className={styles.verifiedIcon} title="Verified Avid Reader">
                   <IconCheck size={9} className={styles.checkTick} />
                 </span>
               </div>
-              <span className={styles.handle}>@seishiro &middot; Joined Nov 18, 2023</span>
-              <p className={styles.bio}>Just a reader who loves immersive stories and unforgettable worlds.</p>
+              <span className={styles.handle}>@{data.user.username} &middot; Joined {data.user.joinDate}</span>
+              <p className={styles.bio}>{data.user.bio}</p>
+              {editingProfile && (
+                <Form method="post" className={styles.aboutList}>
+                  <input name="displayName" defaultValue={data.user.displayName} className={styles.aboutValue} aria-label="Display name" />
+                  <input name="bio" defaultValue={data.user.bio} className={styles.aboutValue} aria-label="Bio" />
+                  <input name="avatarUrl" defaultValue={data.user.avatar} className={styles.aboutValue} aria-label="Avatar URL" />
+                  <input name="bannerUrl" defaultValue={data.user.banner} className={styles.aboutValue} aria-label="Banner URL" />
+                  <button type="submit" className={styles.editProfileBtn}>
+                    <IconCheck size={14} /> Save
+                  </button>
+                </Form>
+              )}
             </div>
 
-            <button className={styles.editProfileBtn}>
-              <IconEdit size={14} /> Edit Profile
+            <button className={styles.editProfileBtn} onClick={() => setEditingProfile((value) => !value)} aria-pressed={editingProfile}>
+              {editingProfile ? <IconCheck size={14} /> : <IconEdit size={14} />} {editingProfile ? 'Profile Saved' : 'Edit Profile'}
             </button>
           </div>
         </div>
@@ -148,10 +167,10 @@ export default function ProfilePage() {
                         <img src={novel.cover} alt={novel.title} className={styles.readingCoverImg} />
                       </div>
                       <div className={styles.readingInfo}>
-                        <Link to={`/novel/${novel.id}`} className={styles.readingTitle}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.readingTitle}>
                           {novel.title}
                         </Link>
-                        <span className={styles.readingChapter}>Chapter {novel.chapter}</span>
+                        <span className={styles.readingChapter}>Chapter {novel.currentChapter ?? 1}</span>
                       </div>
                     </div>
                     <div className={styles.readingRight}>
@@ -177,7 +196,7 @@ export default function ProfilePage() {
                 {recentlyCompleted.map((novel) => (
                   <div key={novel.id} className={styles.gridCard}>
                     <div className={styles.gridCoverWrap}>
-                      <Link to={`/novel/${novel.id}`}>
+                      <Link to={`/novel/${novel.slug}`}>
                         <img src={novel.cover} alt={novel.title} className={styles.gridCover} />
                       </Link>
                       <div className={styles.checkmarkBadge}>
@@ -185,10 +204,10 @@ export default function ProfilePage() {
                       </div>
                     </div>
                     <div className={styles.gridInfo}>
-                      <Link to={`/novel/${novel.id}`} className={styles.gridTitle}>
+                      <Link to={`/novel/${novel.slug}`} className={styles.gridTitle}>
                         {novel.title}
                       </Link>
-                      <span className={styles.gridChapter}>Ch. {novel.chapter}</span>
+                      <span className={styles.gridChapter}>Ch. {novel.currentChapter ?? novel.chapters}</span>
                       <span className={styles.gridDate}>{novel.date}</span>
                     </div>
                   </div>
@@ -200,7 +219,7 @@ export default function ProfilePage() {
             <div className={styles.panel}>
               <h3 className={styles.panelTitle}>Favorite Genres</h3>
               <div className={styles.genresRow}>
-                {favoriteGenres.map((g) => (
+                {favoriteGenres.map((g: string) => (
                   <span key={g} className={styles.genreBadge}>
                     {g}
                   </span>
@@ -241,14 +260,39 @@ export default function ProfilePage() {
             <div className={styles.panel}>
               <h3 className={styles.panelTitle}>Social Links</h3>
               <div className={styles.socialsRow}>
-                <button className={styles.socialBtn} aria-label="Discord">
+                <button
+                  className={styles.socialBtn}
+                  onClick={() =>
+                    setConnectedSocials((items) => {
+                      const next = new Set(items);
+                      next.has('discord') ? next.delete('discord') : next.add('discord');
+                      return next;
+                    })
+                  }
+                  aria-label="Discord"
+                  aria-pressed={connectedSocials.has('discord')}
+                >
                   <IconBrandDiscord size={18} />
                 </button>
-                <button className={styles.socialBtn} aria-label="Twitter">
+                <button
+                  className={styles.socialBtn}
+                  onClick={() =>
+                    setConnectedSocials((items) => {
+                      const next = new Set(items);
+                      next.has('twitter') ? next.delete('twitter') : next.add('twitter');
+                      return next;
+                    })
+                  }
+                  aria-label="Twitter"
+                  aria-pressed={connectedSocials.has('twitter')}
+                >
                   <IconBrandTwitter size={18} />
                 </button>
-                <button className={styles.addLinkBtn}>
-                  <IconPlus size={14} /> Add Link
+                <button
+                  className={styles.addLinkBtn}
+                  onClick={() => setCustomLinks((links) => [...links, `Link ${links.length + 1}`])}
+                >
+                  <IconPlus size={14} /> {customLinks.length > 0 ? `${customLinks.length} Links` : 'Add Link'}
                 </button>
               </div>
             </div>

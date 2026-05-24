@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { IconStar, IconBookmark, IconDotsVertical } from '@tabler/icons-react';
-import type { Novel } from '~/data/novels';
+import type { NovelView as Novel } from '~/models/novelya.server';
 import styles from './novel-card.module.css';
 
 interface NovelCardProps {
@@ -12,7 +12,7 @@ interface NovelCardProps {
 
 export function NovelCard({ novel, rank, showProgress }: NovelCardProps) {
   return (
-    <Link to={`/novel/${novel.id}`} className={styles.card}>
+    <Link to={`/novel/${novel.slug}`} className={styles.card}>
       <div className={styles.coverWrap}>
         <img src={novel.cover} alt={novel.title} className={styles.cover} loading="lazy" />
         {rank && <span className={styles.rank}>{rank}</span>}

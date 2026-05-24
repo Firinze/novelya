@@ -15,15 +15,14 @@ import {
   IconSparkles,
   IconDotsVertical,
 } from '@tabler/icons-react';
-import { Link } from 'react-router';
-import { novels } from '~/data/novels';
+import { Link, useLoaderData, useNavigate } from 'react-router';
+import { getExploreData } from '~/models/novelya.server';
 import styles from './explore.module.css';
 
 export function meta() {
   return [{ title: 'Explore — Novelya' }];
 }
 
-const genres = ['Action', 'Fantasy', 'Romance', 'Sci-Fi', 'Cultivation', 'Adventure', 'Mystery', 'System', 'Reincarnation'];
 const statuses = ['Ongoing', 'Completed', 'Hiatus'];
 const sortOptions = ['Popularity', 'Newest', 'Latest Update', 'Best Rating', 'Most Chapters', 'Trending Week'];
 
@@ -40,15 +39,29 @@ const suggestions = [
   { type: 'suggestion', label: 'Suggestions', icon: IconSparkles },
 ];
 
+export async function loader() {
+  return getExploreData();
+}
+
 export default function ExplorePage() {
+  const data = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [savedSearch, setSavedSearch] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('Popularity');
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const genres = data.genres.map((genre) => genre.name);
+  const novels = [...data.trending, ...data.latest, ...data.newest].filter(
+    (novel, index, items) => items.findIndex((item) => item.id === novel.id) === index,
+  );
   const filtered = novels.filter((n) => {
     const matchQuery = !query || n.title.toLowerCase().includes(query.toLowerCase()) ||
       n.author.toLowerCase().includes(query.toLowerCase());
@@ -57,16 +70,18 @@ export default function ExplorePage() {
     return matchQuery && matchGenre && matchStatus;
   });
 
-  const suggestedNovels = [
-    { id: '1', title: 'Solo Leveling', genre: 'Action · Adventure · Fantasy', chapters: 179, rating: 4.8, isTop: true, cover: '/novels/solo-leveling.jpg' },
-    { id: '2', title: 'The Lone Leveler', genre: 'Action · Fantasy · System', chapters: 134, rating: 4.6, isTop: false, cover: '/novels/beginning-after-end.jpg' },
-    { id: '3', title: 'Leveling With The Gods', genre: 'Action · Fantasy · Reincarnation', chapters: 201, rating: 4.7, isTop: false, cover: '/novels/regressed-family.jpg' },
-  ];
+  const suggestedNovels = filtered.slice(0, 4);
 
   const toggleGenre = (g: string) =>
     setSelectedGenres((prev) => prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]);
   const toggleStatus = (s: string) =>
     setSelectedStatuses((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
+  const toggleBookmark = (id: string) =>
+    setBookmarkedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
 
   const hasFilters = query || selectedGenres.length > 0 || selectedStatuses.length > 0;
   const resetFilters = () => { setQuery(''); setSelectedGenres([]); setSelectedStatuses([]); };
@@ -81,8 +96,12 @@ export default function ExplorePage() {
             <p className={styles.pageSubtitle}>Find your next favorite novel ✨</p>
           </div>
           <div className={styles.headerActions}>
-            <button className={styles.secondaryBtn}><IconBookmark size={16} /> Save Search</button>
-            <button className={styles.secondaryBtn}><IconX size={16} /> Search History</button>
+            <button className={styles.secondaryBtn} onClick={() => setSavedSearch((value) => !value)} aria-pressed={savedSearch}>
+              <IconBookmark size={16} /> {savedSearch ? 'Search Saved' : 'Save Search'}
+            </button>
+            <button className={styles.secondaryBtn} onClick={() => setShowHistory((value) => !value)} aria-expanded={showHistory}>
+              <IconX size={16} /> Search History
+            </button>
           </div>
         </div>
 
@@ -114,7 +133,14 @@ export default function ExplorePage() {
             <div className={styles.suggestions} onMouseDown={(e) => e.preventDefault()}>
               <div className={styles.suggestCategories}>
                 {suggestions.map(({ type, label, icon: Icon }) => (
-                  <button key={type} className={`${styles.suggestCategory} ${type === 'novel' ? styles.suggestCategoryActive : ''}`}>
+                  <button
+                    key={type}
+                    className={`${styles.suggestCategory} ${type === 'novel' ? styles.suggestCategoryActive : ''}`}
+                    onClick={() => {
+                      setQuery(label);
+                      setShowSuggestions(false);
+                    }}
+                  >
                     <div className={styles.suggestCategoryLeft}>
                       <Icon size={16} />
                       <span>{label}</span>
@@ -124,13 +150,13 @@ export default function ExplorePage() {
                 ))}
               </div>
               <div className={styles.suggestNovels}>
-                {suggestedNovels.map((n) => (
-                  <Link key={n.id} to={`/novel/${n.id}`} className={styles.suggestNovel}>
+                {suggestedNovels.map((n, index) => (
+                  <Link key={n.id} to={`/novel/${n.slug}`} className={styles.suggestNovel}>
                     <img src={n.cover} alt={n.title} className={styles.suggestCover} />
                     <div className={styles.suggestInfo}>
                       <div className={styles.suggestTitleRow}>
                         <span className={styles.suggestTitle}>{n.title}</span>
-                        {n.isTop && <span className={styles.suggestTopBadge}>Top</span>}
+                        {index === 0 && <span className={styles.suggestTopBadge}>Top</span>}
                       </div>
                       <p className={styles.suggestMeta}>
                         {n.genre}<br />Ch. {n.chapters} &middot; <IconStar size={11} fill="currentColor" className={styles.starYellow} /> {n.rating}
@@ -141,6 +167,23 @@ export default function ExplorePage() {
                 <Link to={`/search?q=${encodeURIComponent(query)}`} className={styles.suggestViewAll}>
                   View all results for "{query}" <IconChevronRight size={14} />
                 </Link>
+              </div>
+            </div>
+          )}
+
+          {showHistory && !showSuggestions && (
+            <div className={styles.suggestions}>
+              <div className={styles.suggestNovels}>
+                {['Solo Leveling', 'System', 'Reincarnation', 'Fantasy'].map((term) => (
+                  <Link
+                    key={term}
+                    to={`/search?q=${encodeURIComponent(term)}`}
+                    className={styles.suggestViewAll}
+                    onClick={() => setShowHistory(false)}
+                  >
+                    {term} <IconChevronRight size={14} />
+                  </Link>
+                ))}
               </div>
             </div>
           )}
@@ -188,7 +231,7 @@ export default function ExplorePage() {
         ) : viewMode === 'grid' ? (
           <div className={styles.grid}>
             {filtered.map((novel, idx) => (
-              <Link key={novel.id} to={`/novel/${novel.id}`} className={styles.gridCard}>
+              <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.gridCard}>
                 <div className={styles.gridImgWrap}>
                   <img src={novel.cover} alt={novel.title} className={styles.gridCover} loading="lazy" />
                   <div className={styles.gridRankBadge}>{idx + 1}</div>
@@ -197,6 +240,7 @@ export default function ExplorePage() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
+                      navigate(`/novel/${novel.slug}`);
                     }}
                     aria-label="More actions"
                   >
@@ -212,11 +256,25 @@ export default function ExplorePage() {
                   <span className={styles.gridRating}><IconStar size={11} fill="currentColor" /> {novel.rating}</span>
                 </div>
                 {novel.currentChapter ? (
-                  <button className={styles.gridContinueBtn} onClick={(e) => { e.preventDefault(); window.location.href = `/reader/${novel.id}/${novel.currentChapter}`; }}>
+                  <button
+                    className={styles.gridContinueBtn}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      navigate(`/reader/${novel.slug}/${novel.currentChapter}`);
+                    }}
+                  >
                     Continue Reading
                   </button>
                 ) : (
-                  <button className={styles.gridStartBtn} onClick={(e) => { e.preventDefault(); window.location.href = `/reader/${novel.id}/1`; }}>
+                  <button
+                    className={styles.gridStartBtn}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      navigate(`/reader/${novel.slug}/1`);
+                    }}
+                  >
                     Start Reading
                   </button>
                 )}
@@ -231,7 +289,7 @@ export default function ExplorePage() {
         ) : (
           <div className={styles.listView}>
             {filtered.map((novel, idx) => (
-              <Link key={novel.id} to={`/novel/${novel.id}`} className={styles.listRow}>
+              <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.listRow}>
                 <span className={styles.listRank}>{idx + 1}</span>
                 <img src={novel.cover} alt={novel.title} className={styles.listCover} loading="lazy" />
                 <div className={styles.listInfo}>
@@ -259,8 +317,16 @@ export default function ExplorePage() {
                   ) : (
                     <span className={styles.listStartBtn}>Start Reading</span>
                   )}
-                  <button className={styles.listBookmark} onClick={(e) => e.preventDefault()} aria-label="Bookmark">
-                    <IconBookmark size={16} />
+                  <button
+                    className={styles.listBookmark}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      toggleBookmark(novel.id);
+                    }}
+                    aria-label="Bookmark"
+                    aria-pressed={bookmarkedIds.has(novel.id)}
+                  >
+                    <IconBookmark size={16} fill={bookmarkedIds.has(novel.id) ? 'currentColor' : 'none'} />
                   </button>
                 </div>
               </Link>
@@ -271,7 +337,12 @@ export default function ExplorePage() {
         {/* Pagination */}
         <div className={styles.pagination}>
           {[1, 2, 3, 4, 5, '...', 13].map((p, i) => (
-            <button key={i} className={`${styles.pageBtn} ${p === 1 ? styles.pageBtnActive : ''}`}>
+            <button
+              key={i}
+              className={`${styles.pageBtn} ${p === currentPage ? styles.pageBtnActive : ''}`}
+              disabled={p === '...'}
+              onClick={() => typeof p === 'number' && setCurrentPage(p)}
+            >
               {p}
             </button>
           ))}
@@ -349,7 +420,7 @@ export default function ExplorePage() {
             </select>
           </div>
 
-          <button className={styles.applyFiltersBtn}>
+          <button className={styles.applyFiltersBtn} onClick={() => setCurrentPage(1)}>
             <IconFilter size={16} /> Apply Filters
           </button>
         </div>
@@ -369,3 +440,4 @@ export default function ExplorePage() {
     </div>
   );
 }
+

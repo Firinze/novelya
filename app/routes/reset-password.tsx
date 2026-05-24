@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { IconLock, IconEye, IconEyeOff } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
 import styles from './auth.module.css';
@@ -9,6 +9,7 @@ export function meta() {
 }
 
 export default function ResetPasswordPage() {
+  const navigate = useNavigate();
   const [show, setShow] = useState(false);
   const { resolvedScheme: scheme } = useColorScheme();
 
@@ -20,7 +21,7 @@ export default function ResetPasswordPage() {
         </Link>
         <h1 className={styles.title}>Set new password</h1>
         <p className={styles.subtitle}>Choose a strong password for your account.</p>
-        <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+        <form className={styles.form} onSubmit={(e) => { e.preventDefault(); navigate('/login'); }}>
           <div className={styles.field}>
             <label htmlFor="password" className={styles.label}>New Password</label>
             <div className={styles.inputWrapper}>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 import {
   IconStar,
   IconEye,
@@ -17,12 +17,20 @@ import {
   IconBolt,
 } from '@tabler/icons-react';
 import styles from './home.module.css';
+import { getHomeData } from '~/models/novelya.server';
 
 export function meta() {
   return [{ title: 'Home — Novelya' }];
 }
 
+export async function loader({ request }: { request: Request }) {
+  return getHomeData(request);
+}
+
 export default function HomePage() {
+  const data = useLoaderData<typeof loader>();
+  const [savedTrendingIds, setSavedTrendingIds] = useState<Set<string>>(new Set());
+  const [premiumEnabled, setPremiumEnabled] = useState(false);
   const [streakDays, setStreakDays] = useState([
     { day: 'M', checked: true },
     { day: 'T', checked: true },
@@ -33,65 +41,21 @@ export default function HomePage() {
     { day: 'S', checked: false },
   ]);
 
-  const continueReading = [
-    { id: '1', title: 'Solo Leveling', chapter: 'Chapter 179', progress: 72, cover: '/novels/solo-leveling.jpg' },
-    { id: '4', title: 'Omniscient Reader\'s Viewpoint', chapter: 'Chapter 195', progress: 48, cover: '/novels/omniscient-reader.jpg' },
-    { id: '3', title: 'Reverend Insanity', chapter: 'Chapter 2334', progress: 23, cover: '/novels/regressed-family.jpg' },
-    { id: '2', title: 'The Beginning After The End', chapter: 'Chapter 122', progress: 88, cover: '/novels/beginning-after-end.jpg' },
-    { id: '5', title: 'The Legendary Moonlight Sculptor', chapter: 'Chapter 85', progress: 8, cover: '/novels/iron-blooded-sword.jpg' },
-  ];
-
-  const trendingToday = [
-    { id: '6', title: 'Martial God Asura', rating: 4.8, cover: '/novels/iron-blooded-sword.jpg', rank: 1 },
-    { id: '13', title: 'Shadow Slave', rating: 4.7, cover: '/novels/northern-blade.jpg', rank: 2 },
-    { id: '3', title: 'I Regressed to My Ruined Family', rating: 4.8, cover: '/novels/regressed-family.jpg', rank: 3 },
-    { id: '4', title: 'Second Life Ranker', rating: 4.6, cover: '/novels/omniscient-reader.jpg', rank: 4 },
-    { id: '15', title: 'Swordmaster\'s Youngest Son', rating: 4.7, cover: '/novels/solo-leveling.jpg', rank: 5 },
-    { id: '16', title: 'Return of the Disaster-Class Hero', rating: 4.6, cover: '/novels/beginning-after-end.jpg', rank: 6 },
-  ];
-
-  // Mock list cover cards for columns
-  const latestUpdatesCovers = [
-    '/novels/northern-blade.jpg',
-    '/novels/iron-blooded-sword.jpg',
-    '/novels/solo-leveling.jpg',
-    '/novels/beginning-after-end.jpg',
-  ];
-
-  const newlyAddedCovers = [
-    '/novels/regressed-family.jpg',
-    '/novels/omniscient-reader.jpg',
-    '/novels/northern-blade.jpg',
-    '/novels/iron-blooded-sword.jpg',
-  ];
-
-  const completedNovelsCovers = [
-    '/novels/solo-leveling.jpg',
-    '/novels/beginning-after-end.jpg',
-    '/novels/regressed-family.jpg',
-    '/novels/omniscient-reader.jpg',
-  ];
-
-  const popularWeekCovers = [
-    '/novels/iron-blooded-sword.jpg',
-    '/novels/northern-blade.jpg',
-    '/novels/solo-leveling.jpg',
-    '/novels/beginning-after-end.jpg',
-  ];
-
-  const recommendedCovers = [
-    '/novels/solo-leveling.jpg',
-    '/novels/regressed-family.jpg',
-    '/novels/omniscient-reader.jpg',
-    '/novels/northern-blade.jpg',
-  ];
-
-  const topFantasyCovers = [
-    '/novels/beginning-after-end.jpg',
-    '/novels/iron-blooded-sword.jpg',
-    '/novels/northern-blade.jpg',
-    '/novels/solo-leveling.jpg',
-  ];
+  const continueReading = data.continueReading;
+  const trendingToday = data.trendingToday.map((novel, index) => ({ ...novel, rank: index + 1 }));
+  const coverList = (items: typeof data.latestUpdates) => items.map((novel) => novel.cover).filter(Boolean).slice(0, 4);
+  const latestUpdatesCovers = coverList(data.latestUpdates);
+  const newlyAddedCovers = coverList(data.newlyAdded);
+  const completedNovelsCovers = coverList(data.completedNovels);
+  const popularWeekCovers = coverList(data.popularWeek);
+  const recommendedCovers = coverList(data.recommended);
+  const topFantasyCovers = coverList(data.topFantasy.length > 0 ? data.topFantasy : data.trendingToday);
+  const toggleSavedTrending = (id: string) =>
+    setSavedTrendingIds((items) => {
+      const next = new Set(items);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
 
   return (
     <div className={styles.page}>
@@ -100,7 +64,7 @@ export default function HomePage() {
         <div className={styles.mainCol}>
           {/* Welcome Banner */}
           <div className={styles.welcomeBanner}>
-            <h1 className={styles.welcomeTitle}>Welcome back, Seishiro 👋</h1>
+            <h1 className={styles.welcomeTitle}>Welcome back, {data.user.displayName}</h1>
             <p className={styles.welcomeSubtitle}>Dive back into your adventures</p>
           </div>
 
@@ -118,15 +82,15 @@ export default function HomePage() {
               {continueReading.map((novel) => (
                 <div key={novel.id} className={styles.continueCard}>
                   <div className={styles.continueCoverWrap}>
-                    <Link to={`/novel/${novel.id}`}>
+                    <Link to={`/novel/${novel.slug}`}>
                       <img src={novel.cover} alt={novel.title} className={styles.continueCover} />
                     </Link>
                   </div>
                   <div className={styles.continueInfo}>
-                    <Link to={`/novel/${novel.id}`} className={styles.continueNovelTitle}>
+                    <Link to={`/novel/${novel.slug}`} className={styles.continueNovelTitle}>
                       {novel.title}
                     </Link>
-                    <span className={styles.continueChapter}>{novel.chapter}</span>
+                    <span className={styles.continueChapter}>Chapter {novel.currentChapter ?? 1}</span>
                     <div className={styles.continueProgressBlock}>
                       <span className={styles.continuePercent}>{novel.progress}%</span>
                       <div className={styles.continueBar}>
@@ -159,16 +123,21 @@ export default function HomePage() {
               {trendingToday.map((novel) => (
                 <div key={novel.id} className={styles.trendingCard}>
                   <div className={styles.trendingCoverWrap}>
-                    <Link to={`/novel/${novel.id}`}>
+                    <Link to={`/novel/${novel.slug}`}>
                       <img src={novel.cover} alt={novel.title} className={styles.trendingCover} />
                     </Link>
                     <div className={styles.rankBadge}>{novel.rank}</div>
-                    <button className={styles.dotsOptionBtn} aria-label="Options">
-                      &middot;&middot;&middot;
+                    <button
+                      className={styles.dotsOptionBtn}
+                      onClick={() => toggleSavedTrending(novel.id)}
+                      aria-label="Save novel"
+                      aria-pressed={savedTrendingIds.has(novel.id)}
+                    >
+                      <IconBookmark size={13} fill={savedTrendingIds.has(novel.id) ? 'currentColor' : 'none'} />
                     </button>
                   </div>
                   <div className={styles.trendingInfo}>
-                    <Link to={`/novel/${novel.id}`} className={styles.trendingNovelTitle}>
+                    <Link to={`/novel/${novel.slug}`} className={styles.trendingNovelTitle}>
                       {novel.title}
                     </Link>
                     <div className={styles.trendingRating}>
@@ -198,7 +167,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/latest" className={styles.moreBadge}>
-                  +12
+                  +{Math.max(0, data.latestUpdates.length - latestUpdatesCovers.length)}
                 </Link>
               </div>
             </div>
@@ -218,7 +187,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/newly-added" className={styles.moreBadge}>
-                  +18
+                  +{Math.max(0, data.newlyAdded.length - newlyAddedCovers.length)}
                 </Link>
               </div>
             </div>
@@ -238,7 +207,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/library" className={styles.moreBadge}>
-                  +24
+                  +{Math.max(0, data.completedNovels.length - completedNovelsCovers.length)}
                 </Link>
               </div>
             </div>
@@ -261,7 +230,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/explore" className={styles.moreBadge}>
-                  +16
+                  +{Math.max(0, data.popularWeek.length - popularWeekCovers.length)}
                 </Link>
               </div>
             </div>
@@ -281,7 +250,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/explore" className={styles.moreBadge}>
-                  +15
+                  +{Math.max(0, data.recommended.length - recommendedCovers.length)}
                 </Link>
               </div>
             </div>
@@ -301,7 +270,7 @@ export default function HomePage() {
                   </div>
                 ))}
                 <Link to="/category/fantasy" className={styles.moreBadge}>
-                  +10
+                  +{Math.max(0, data.topFantasy.length - topFantasyCovers.length)}
                 </Link>
               </div>
             </div>
@@ -315,7 +284,7 @@ export default function HomePage() {
             <h3 className={styles.panelTitle}>Reading Streak</h3>
             <div className={styles.streakWidget}>
               <div className={styles.streakValueBlock}>
-                <span className={styles.streakNum}>12</span>
+                <span className={styles.streakNum}>{data.stats.streakDays}</span>
                 <div className={styles.streakLabelBlock}>
                   <span className={styles.streakValueLabel}>Days in a row</span>
                   <span className={styles.streakValueSub}>Keep it up!</span>
@@ -331,12 +300,21 @@ export default function HomePage() {
             {/* Days row checkboxes */}
             <div className={styles.daysRow}>
               {streakDays.map((d, i) => (
-                <div key={i} className={styles.dayCell}>
-                  <div className={`${styles.dayCircle} ${d.checked ? styles.dayChecked : ''}`}>
-                    {d.checked && <IconCheck size={10} className={styles.checkTick} />}
-                  </div>
-                  <span className={styles.dayLetter}>{d.day}</span>
-                </div>
+                  <button
+                    key={i}
+                    className={styles.dayCell}
+                    onClick={() =>
+                      setStreakDays((days) =>
+                        days.map((day, index) => index === i ? { ...day, checked: !day.checked } : day),
+                      )
+                    }
+                    aria-label={`Toggle reading day ${d.day}`}
+                  >
+                    <div className={`${styles.dayCircle} ${d.checked ? styles.dayChecked : ''}`}>
+                      {d.checked && <IconCheck size={10} className={styles.checkTick} />}
+                    </div>
+                    <span className={styles.dayLetter}>{d.day}</span>
+                  </button>
               ))}
             </div>
           </div>
@@ -357,13 +335,15 @@ export default function HomePage() {
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   />
                 </svg>
-                <div className={styles.progressWheelText}>67%</div>
+                <div className={styles.progressWheelText}>
+                  {data.stats.totalNovels > 0 ? Math.round((data.stats.completed / data.stats.totalNovels) * 100) : 0}%
+                </div>
               </div>
 
               <div className={styles.progressStats}>
                 <span className={styles.progressLabel}>This Week</span>
-                <span className={styles.progressValue}>8h 24m</span>
-                <span className={styles.progressTrend}>+12% vs last week</span>
+                <span className={styles.progressValue}>{data.stats.readTimeLabel}</span>
+                <span className={styles.progressTrend}>{data.stats.chaptersRead} chapters read</span>
               </div>
             </div>
 
@@ -424,8 +404,8 @@ export default function HomePage() {
               <h4 className={styles.premiumTitle}>Read without limits.</h4>
               <span className={styles.premiumSub}>Go Premium</span>
               <p className={styles.premiumDesc}>No ads, early access, and more!</p>
-              <button className={styles.upgradeBtn}>
-                <IconBolt size={14} /> Upgrade Now
+              <button className={styles.upgradeBtn} onClick={() => setPremiumEnabled((value) => !value)} aria-pressed={premiumEnabled}>
+                <IconBolt size={14} /> {premiumEnabled ? 'Premium Active' : 'Upgrade Now'}
               </button>
             </div>
             {/* Absolute decorative background element */}

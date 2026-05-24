@@ -7,5 +7,12 @@
 /.react-router/
 /build/
 .env
+.dev.vars
+.wrangler/
+novels_data/
+clean_chapters.json
+clean_chapters.txt
+worker-dev.*.log
+app-dev-*.log
 
 .netlify

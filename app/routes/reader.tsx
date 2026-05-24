@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router';
+import { Link, redirect, useLoaderData } from 'react-router';
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -20,67 +20,12 @@ import {
   IconCheck,
   IconX,
 } from '@tabler/icons-react';
-import { novels } from '~/data/novels';
-import { currentUser } from '~/data/user';
+import { getReaderData, recordReadingHeartbeat } from '~/models/novelya.server';
 import styles from './reader.module.css';
 
 export function meta() {
-  return [{ title: 'Chapter 186 — The True Heir — Reader' }];
+  return [{ title: 'Reader — Novelya' }];
 }
-
-const SAMPLE_TEXT = `The wind howled across the barren plains of Eldoria, carrying with it the scent of ash and ruin.
-
-Kael stood atop the shattered remains of the once-mighty Valtor Keep, his cloak tattered, his body bruised, but his eyes—cold and unwavering.
-
-Below him lay the bodies of the Black Sovereign's elite, their armor cracked, their weapons broken. The battle had been fierce, a clash of darkness against darkness, but in the end—there could only be one.
-
-"So... it ends here."
-
-The Black Sovereign, Zarek, lay kneeling before him, blood trickling from the corner of his mouth. His once-proud eyes, now filled with both hatred and... something else.
-
-"You... are not the chosen one." Zarek spat, a weak laugh escaping his lips.
-
-Kael stepped forward, his presence pressing down like a mountain.
-
-"No." Kael's voice was calm, yet absolute. "I am not the chosen one."
-
-He raised his hand, violet energy crackling at his fingertips, the power of the Void answering his call as it always had—silently, obediently, inevitably.
-
-"I am something far worse."
-
-Zarek's eyes widened. For the first time in his long, dark existence, he felt fear. True, genuine, soul-crushing fear.
-
-The light of the Void consumed everything.
-
-Silence fell over the ruins of Valtor Keep. The wind, which had howled ceaselessly since the battle began, now stilled—as if the world itself was holding its breath.
-
-Kael lowered his hand. The violet light faded from his eyes, returning them to their usual dark, unreadable gaze.
-
-He turned away from what remained of Zarek and looked out over the burning plains below. Somewhere in the distance, the last remnants of the Black Sovereign's army were fleeing, scattering to the four winds like ash.
-
-It was over. After three years, seventeen battles, and more losses than he cared to count—it was finally over.
-
-He should have felt something. Relief. Joy. Victory.
-
-He felt nothing.
-
-"My lord."
-
-He turned. Sira, his second-in-command, stood at the edge of the ruined parapet. Her silver armor was scorched and dented, her dark hair loose from its braid, but her eyes were steady. They were always steady.
-
-"The men are asking," she said carefully, "what we do now."
-
-Kael was quiet for a long moment.
-
-"We go home," he said at last.
-
-Sira blinked. It was, perhaps, the most human thing he had said in months.
-
-"And after that?" she asked.
-
-He turned back to look at the smoldering horizon.
-
-"After that," he murmured, "I suppose we figure out what comes next."`;
 
 const fonts = ['Lora', 'Merriweather', 'Georgia', 'Inter'];
 
@@ -96,20 +41,35 @@ const fontFamilies: Record<string, string> = {
   Merriweather: "'Merriweather', serif",
   Georgia: 'Georgia, serif',
   Inter: "'Inter', sans-serif",
+  Literata: "'Literata', 'Merriweather', serif",
 };
 
-export default function ReaderPage() {
-  const { id, chapter } = useParams();
-  const novel = novels.find((n) => n.id === id) ?? novels[0];
-  const chapterNum = parseInt(chapter ?? '186', 10);
+export async function loader({ params, request }: { params: { slug: string; chapter: string }; request: Request }) {
+  const data = await getReaderData(params.slug, params.chapter, request);
+  if (data.novel.slug !== params.slug) {
+    throw redirect(`/reader/${data.novel.slug}/${data.chapter.number}`);
+  }
+  return data;
+}
 
-  const [focusMode, setFocusMode] = useState(false);
+export async function action({ request, params }: { request: Request; params: { slug: string; chapter: string } }) {
+  await recordReadingHeartbeat(params.slug, params.chapter, await request.formData(), request);
+  return { ok: true };
+}
+
+export default function ReaderPage() {
+  const { user, novel, chapter, previous, next, settings, unreadCount } = useLoaderData<typeof loader>();
+  const chapterNum = chapter.number;
+  const savedTheme = themes.some((theme) => theme.id === settings?.readerTheme) ? String(settings?.readerTheme) : 'night';
+
+  const [focusMode, setFocusMode] = useState(Boolean(settings?.focusMode));
   const [showSettings, setShowSettings] = useState(false);
-  const [fontSize, setFontSize] = useState(18);
-  const [lineHeight] = useState(1.8);
-  const [selectedFont, setSelectedFont] = useState('Lora');
-  const [selectedTheme, setSelectedTheme] = useState('night');
-  const [autoScroll, setAutoScroll] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [fontSize, setFontSize] = useState(settings?.readerFontSize ?? 18);
+  const [lineHeight, setLineHeight] = useState(Number(settings?.readerLineHeight ?? 1.8));
+  const [selectedFont, setSelectedFont] = useState(settings?.readerFontFamily ?? 'Lora');
+  const [selectedTheme, setSelectedTheme] = useState(savedTheme);
+  const [autoScroll, setAutoScroll] = useState(Boolean(settings?.autoScroll));
   const [scrollProgress, setScrollProgress] = useState(0);
   const [textAlign, setTextAlign] = useState<'left' | 'center' | 'justify'>('justify');
 
@@ -117,6 +77,8 @@ export default function ReaderPage() {
 
   const contentAreaRef = useRef<HTMLDivElement>(null);
   const autoScrollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastHeartbeatRef = useRef(Date.now());
+  const progressRef = useRef(0);
 
   // Hide settings on mobile by default
   useEffect(() => {
@@ -132,11 +94,42 @@ export default function ReaderPage() {
     const onScroll = () => {
       const { scrollTop, scrollHeight, clientHeight } = el;
       const total = scrollHeight - clientHeight;
-      setScrollProgress(total > 0 ? (scrollTop / total) * 100 : 0);
+      const nextProgress = total > 0 ? (scrollTop / total) * 100 : 0;
+      progressRef.current = nextProgress;
+      setScrollProgress(nextProgress);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    const sendHeartbeat = () => {
+      const now = Date.now();
+      const durationSeconds = Math.round((now - lastHeartbeatRef.current) / 1000);
+      if (durationSeconds < 3) return;
+
+      lastHeartbeatRef.current = now;
+      const formData = new FormData();
+      formData.set('durationSeconds', String(durationSeconds));
+      formData.set('progressPercent', String(Math.round(progressRef.current)));
+      formData.set('scrollPosition', String(contentAreaRef.current?.scrollTop ?? 0));
+      void fetch(window.location.pathname, { method: 'POST', body: formData, keepalive: true });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') sendHeartbeat();
+    };
+    const interval = window.setInterval(sendHeartbeat, 30_000);
+    window.addEventListener('pagehide', sendHeartbeat);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      sendHeartbeat();
+      window.clearInterval(interval);
+      window.removeEventListener('pagehide', sendHeartbeat);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [chapter.id]);
 
   // Auto-scroll
   useEffect(() => {
@@ -169,6 +162,7 @@ export default function ReaderPage() {
 
   const resetToDefault = () => {
     setFontSize(18);
+    setLineHeight(1.8);
     setSelectedFont('Lora');
     setSelectedTheme('night');
     setAutoScroll(false);
@@ -201,7 +195,7 @@ export default function ReaderPage() {
         }}
       >
         <Link
-          to={`/novel/${novel.id}/chapters`}
+          to={`/novel/${novel.slug}/chapters`}
           className={styles.backLink}
           style={{ color: currentTheme.text }}
         >
@@ -210,7 +204,7 @@ export default function ReaderPage() {
         </Link>
 
         <div className={styles.topCenter}>
-          <button className={styles.novelDropdownBtn} style={{ color: currentTheme.text }}>
+          <Link to={`/novel/${novel.slug}`} className={styles.novelDropdownBtn} style={{ color: currentTheme.text }}>
             <span className={styles.novelTitleText} title={novel.title}>
               {novel.title}
             </span>
@@ -218,7 +212,7 @@ export default function ReaderPage() {
               <IconCheck size={9} className={styles.checkTick} />
             </span>
             <IconChevronDown size={14} className={styles.dropdownChevron} />
-          </button>
+          </Link>
         </div>
 
         <div className={styles.topActions}>
@@ -231,10 +225,22 @@ export default function ReaderPage() {
             <IconMaximize size={16} />
             <span>Focus Mode</span>
           </button>
-          <button className={styles.topIconBtn} style={{ color: currentTheme.text }} aria-label="Bookmark">
-            <IconBookmark size={18} />
+          <button
+            className={styles.topIconBtn}
+            onClick={() => setBookmarked((value) => !value)}
+            style={{ color: currentTheme.text }}
+            aria-label="Bookmark"
+            aria-pressed={bookmarked}
+          >
+            <IconBookmark size={18} fill={bookmarked ? 'currentColor' : 'none'} />
           </button>
-          <button className={styles.topIconBtn} style={{ color: currentTheme.text }} aria-label="More">
+          <button
+            className={styles.topIconBtn}
+            onClick={() => setShowSettings((value) => !value)}
+            style={{ color: currentTheme.text }}
+            aria-label="More"
+            aria-expanded={showSettings}
+          >
             <IconDots size={18} />
           </button>
           <button
@@ -252,12 +258,12 @@ export default function ReaderPage() {
             aria-label="Notifications"
           >
             <IconBell size={18} />
-            <span className={styles.notifBadge}>3</span>
+            {unreadCount > 0 && <span className={styles.notifBadge}>{unreadCount}</span>}
           </Link>
           <Link to="/profile" className={styles.topAvatar}>
-            <img src={currentUser.avatar} alt="" className={styles.topAvatarImg} />
+            <img src={user.avatar} alt="" className={styles.topAvatarImg} />
             <div className={styles.topAvatarInfo} style={{ color: currentTheme.text }}>
-              <span className={styles.topAvatarName}>{currentUser.username}</span>
+              <span className={styles.topAvatarName}>{user.username}</span>
               <span className={styles.topAvatarRole}>Novice Reader</span>
             </div>
           </Link>
@@ -268,9 +274,9 @@ export default function ReaderPage() {
       <div className={styles.readerShell}>
         <div className={styles.contentArea} ref={contentAreaRef}>
           {/* Prev arrow — only in focus mode */}
-          {focusMode && chapterNum > 1 && (
+          {focusMode && previous && (
             <Link
-              to={`/reader/${novel.id}/${chapterNum - 1}`}
+              to={`/reader/${novel.slug}/${previous.number}`}
               className={styles.navArrow}
               style={{ left: 24, color: currentTheme.text }}
             >
@@ -286,15 +292,16 @@ export default function ReaderPage() {
               lineHeight: lineHeight,
               fontFamily: fontFamilies[selectedFont] || fontFamilies.Lora,
               textAlign: textAlign,
+              maxWidth: `${settings?.readerWidth ?? 760}px`,
             }}
           >
             <span className={styles.chapterLabel}>Chapter {chapterNum}</span>
-            <h2 className={styles.chapterTitle}>The True Heir</h2>
+            <h2 className={styles.chapterTitle}>{chapter.title}</h2>
             <div
               className={styles.titleDivider}
               style={{ borderColor: 'rgba(124, 77, 255, 0.3)' }}
             />
-            {SAMPLE_TEXT.split('\n\n').map((paragraph, i) => (
+            {chapter.content.split('\n\n').filter(Boolean).map((paragraph, i) => (
               <p key={i} className={styles.paragraph} style={{ color: currentTheme.text }}>
                 {paragraph}
               </p>
@@ -302,9 +309,9 @@ export default function ReaderPage() {
           </div>
 
           {/* Next arrow — only in focus mode */}
-          {focusMode && (
+          {focusMode && next && (
             <Link
-              to={`/reader/${novel.id}/${chapterNum + 1}`}
+              to={`/reader/${novel.slug}/${next.number}`}
               className={styles.navArrow}
               style={{ right: 24, color: currentTheme.text }}
             >
@@ -388,6 +395,26 @@ export default function ReaderPage() {
                       +
                     </button>
                   </div>
+                </div>
+              </div>
+
+              {/* Text Align */}
+              <div className={styles.settingSection}>
+                <span className={styles.settingLabel} style={{ color: currentTheme.text }}>Line Spacing</span>
+                <div className={styles.rangeRow}>
+                  <input
+                    type="range"
+                    min="1.3"
+                    max="2.4"
+                    step="0.1"
+                    value={lineHeight}
+                    onChange={(e) => setLineHeight(Number(e.target.value))}
+                    className={styles.rangeInput}
+                    aria-label="Line height"
+                  />
+                  <span className={styles.rangeValue} style={{ color: currentTheme.text }}>
+                    {lineHeight.toFixed(1)}
+                  </span>
                 </div>
               </div>
 
@@ -477,9 +504,9 @@ export default function ReaderPage() {
             <div className={styles.progressLinearFill} style={{ width: `${scrollProgress}%` }} />
           </div>
         )}
-        {chapterNum > 1 ? (
+        {previous ? (
           <Link
-            to={`/reader/${novel.id}/${chapterNum - 1}`}
+            to={`/reader/${novel.slug}/${previous.number}`}
             className={styles.navBtn}
             style={{ color: currentTheme.text }}
           >
@@ -491,7 +518,7 @@ export default function ReaderPage() {
 
         <div className={styles.bottomControls}>
           <Link
-            to={`/novel/${novel.id}/chapters`}
+            to={`/novel/${novel.slug}/chapters`}
             className={styles.bottomIconBtn}
             style={{ color: currentTheme.text }}
           >
@@ -516,13 +543,17 @@ export default function ReaderPage() {
           */}
         </div>
 
-        <Link
-          to={`/reader/${novel.id}/${chapterNum + 1}`}
-          className={styles.navBtn}
-          style={{ color: currentTheme.text }}
-        >
-          Next Chapter <IconChevronRight size={16} />
-        </Link>
+        {next ? (
+          <Link
+            to={`/reader/${novel.slug}/${next.number}`}
+            className={styles.navBtn}
+            style={{ color: currentTheme.text }}
+          >
+            Next Chapter <IconChevronRight size={16} />
+          </Link>
+        ) : (
+          <span className={styles.navBtnDisabled}>Next Chapter</span>
+        )}
       </footer>
     </div>
   );

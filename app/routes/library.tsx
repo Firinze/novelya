@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLoaderData, useNavigate, useParams } from 'react-router';
 import {
   IconBook,
   IconCheck,
@@ -14,75 +14,88 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import styles from './library.module.css';
+import { getLibraryData } from '~/models/novelya.server';
 
 export function meta() {
   return [{ title: 'Library — Novelya' }];
 }
 
+type LibrarySubTab = 'All' | 'Reading' | 'Completed' | 'Favorites' | 'Planned' | 'Dropped' | 'History';
+
+const libraryTabBySlug: Record<string, LibrarySubTab> = {
+  reading: 'Reading',
+  completed: 'Completed',
+  favorites: 'Favorites',
+  planned: 'Planned',
+  dropped: 'Dropped',
+  history: 'History',
+};
+
+const librarySlugByTab: Record<LibrarySubTab, string> = {
+  All: '',
+  Reading: 'reading',
+  Completed: 'completed',
+  Favorites: 'favorites',
+  Planned: 'planned',
+  Dropped: 'dropped',
+  History: 'history',
+};
+
+export async function loader({ params, request }: { params: { tab?: string }; request: Request }) {
+  return getLibraryData(request, params.tab);
+}
+
+
 export default function LibraryPage() {
-  const [activeSubTab, setActiveSubTab] = useState<'All' | 'Reading' | 'Completed' | 'Favorites' | 'Planned' | 'Dropped'>('All');
+  const data = useLoaderData<typeof loader>();
+  const { tab } = useParams();
+  const navigate = useNavigate();
+  const [activeSubTab, setActiveSubTab] = useState<LibrarySubTab>(tab ? libraryTabBySlug[tab] ?? 'All' : 'All');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('Recently Updated');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [collections, setCollections] = useState<Array<{ id?: string; name: string; slug?: string; count: number }>>(data.collections);
+
+  useEffect(() => {
+    setActiveSubTab(tab ? libraryTabBySlug[tab] ?? 'All' : 'All');
+  }, [tab]);
+
+  const goToTab = (nextTab: LibrarySubTab) => {
+    setActiveSubTab(nextTab);
+    const slug = librarySlugByTab[nextTab];
+    navigate(slug ? `/library/${slug}` : '/library');
+  };
 
   const stats = [
-    { label: 'Total Novels', value: '128', sub: 'Across all shelves', color: '#7C4DFF', icon: IconBook },
-    { label: 'Currently Reading', value: '12', sub: 'In progress', color: '#4DA3FF', icon: IconBook },
-    { label: 'Completed', value: '27', sub: 'Stories finished', color: '#32D583', icon: IconCheck },
-    { label: 'Favorites', value: '18', sub: 'Marked stories', color: '#FFB547', icon: IconStar },
-    { label: 'Read Time', value: '248h', sub: 'Total time spent', color: '#9B6BFF', icon: IconClock },
+    { label: 'Total Novels', value: String(data.stats.totalNovels), sub: 'Across all shelves', color: '#7C4DFF', icon: IconBook },
+    { label: 'Currently Reading', value: String(data.stats.reading), sub: 'In progress', color: '#4DA3FF', icon: IconBook },
+    { label: 'Completed', value: String(data.stats.completed), sub: 'Stories finished', color: '#32D583', icon: IconCheck },
+    { label: 'Favorites', value: String(data.stats.favorites), sub: 'Marked stories', color: '#FFB547', icon: IconStar },
+    { label: 'Read Time', value: data.stats.readTimeLabel, sub: 'Total time spent', color: '#9B6BFF', icon: IconClock },
   ];
 
-  const currentlyReading = [
-    { id: '1', title: 'The Shadow Sovereign', chapter: 186, progress: 35, cover: '/novels/solo-leveling.jpg', updateTime: 'Updated 2m ago' },
-    { id: '2', title: 'Chronicles of the Frostborn', chapter: 241, progress: 64, cover: '/novels/beginning-after-end.jpg', updateTime: 'Updated 1h ago' },
-    { id: '3', title: 'Rebirth of the Valkyrie', chapter: 102, progress: 22, cover: '/novels/regressed-family.jpg', updateTime: 'Updated 3h ago' },
-    { id: '4', title: 'System: Infinite Loading', chapter: 320, progress: 71, cover: '/novels/omniscient-reader.jpg', updateTime: 'Updated 5h ago' },
-    { id: '5', title: 'Starfall: Humanity\'s Last Stand', chapter: 153, progress: 48, cover: '/novels/northern-blade.jpg', updateTime: 'Updated 8h ago' },
-    { id: '6', title: 'Divine Heir of the Forgotten Clan', chapter: 28, progress: 15, cover: '/novels/iron-blooded-sword.jpg', updateTime: 'Updated 12h ago' },
-  ];
-
-  const completed = [
-    { id: '10', title: 'The Beginning After The End', chapter: 233, cover: '/novels/beginning-after-end.jpg', date: 'Completed on May 25' },
-    { id: '11', title: 'Omniscient Reader\'s Viewpoint', chapter: 551, cover: '/novels/omniscient-reader.jpg', date: 'Completed on May 18' },
-    { id: '12', title: 'Lord of the Mysteries', chapter: 1432, cover: '/novels/regressed-family.jpg', date: 'Completed on May 10' },
-    { id: '13', title: 'Shadow Slave', chapter: 1347, cover: '/novels/northern-blade.jpg', date: 'Completed on Apr 30' },
-    { id: '14', title: 'The Legendary Moonlight Sculptor', chapter: 1734, cover: '/novels/iron-blooded-sword.jpg', date: 'Completed on Apr 20' },
-    { id: '15', title: 'Trash of the Count\'s Family', chapter: 152, cover: '/novels/solo-leveling.jpg', date: 'Completed on Apr 12' },
-  ];
-
-  const planned = [
-    { id: '20', title: 'Martial World', cover: '/novels/northern-blade.jpg', sub: 'Plan to read' },
-    { id: '21', title: 'Supreme Magus', cover: '/novels/iron-blooded-sword.jpg', sub: 'Plan to read' },
-    { id: '22', title: 'Tower of God', cover: '/novels/solo-leveling.jpg', sub: 'Plan to read' },
-    { id: '23', title: 'Reverend Insanity', cover: '/novels/regressed-family.jpg', sub: 'Plan to read' },
-    { id: '24', title: 'I Shall Seal the Heavens', cover: '/novels/beginning-after-end.jpg', sub: 'Plan to read' },
-    { id: '25', title: 'Swallowed Star', cover: '/novels/omniscient-reader.jpg', sub: 'Plan to read' },
-  ];
-
-  // Right sidebar data
-  const collections = [
-    { name: 'Epic Fantasy', count: 24 },
-    { name: 'System Novels', count: 18 },
-    { name: 'Reincarnation Tales', count: 15 },
-    { name: 'Martial Arts', count: 12 },
-  ];
-
-  const continueReading = [
-    { id: '1', title: 'The Shadow Sovereign', chapter: 186, progress: 35 },
-    { id: '2', title: 'Chronicles of the Frostborn', chapter: 241, progress: 48 },
-    { id: '4', title: 'System: Infinite Loading', chapter: 320, progress: 71 },
-  ];
-
-  const recentlyCompleted = [
-    { title: 'Lord of the Mysteries', chapter: 1432, date: 'Completed on May 10' },
-    { title: 'Shadow Slave', chapter: 1347, date: 'Completed on Apr 30' },
-  ];
-
-  const recentlyAdded = [
-    { title: 'The Last Commander', chapter: 1, date: 'Added 2 days ago' },
-    { title: 'Abyssal Ascendant', chapter: 1, date: 'Added 3 days ago' },
-  ];
+  const currentlyReading = data.allItems.filter((item) => item.libraryStatus === 'reading');
+  const completed = data.allItems.filter((item) => item.libraryStatus === 'completed');
+  const planned = data.allItems.filter((item) => item.libraryStatus === 'planned');
+  const continueReading = currentlyReading.slice(0, 4);
+  const recentlyCompleted = completed.slice(0, 4);
+  const recentlyAdded = data.items.slice(0, 4);
+  const genreStats = Object.entries(
+    data.allItems.reduce<Record<string, number>>((acc, item) => {
+      for (const genre of item.genres.length > 0 ? item.genres : [item.genre]) {
+        acc[genre] = (acc[genre] ?? 0) + 1;
+      }
+      return acc;
+    }, {}),
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([name, count], index) => ({
+      name,
+      hours: `${count} novels`,
+      color: ['#7C4DFF', '#4DA3FF', '#32D583', '#9CA7BF'][index] ?? '#9CA7BF',
+    }));
 
   return (
     <div className={styles.page}>
@@ -102,13 +115,13 @@ export default function LibraryPage() {
           {/* Sub Navigation Tabs & Controls */}
           <div className={styles.controlsRow}>
             <div className={styles.subTabs} role="tablist">
-              {['All', 'Reading', 'Completed', 'Favorites', 'Planned', 'Dropped'].map((tab) => (
+              {(['All', 'Reading', 'Completed', 'Favorites', 'Planned', 'Dropped', 'History'] as LibrarySubTab[]).map((tab) => (
                 <button
                   key={tab}
                   role="tab"
                   aria-selected={activeSubTab === tab}
                   className={`${styles.subTab} ${activeSubTab === tab ? styles.subTabActive : ''}`}
-                  onClick={() => setActiveSubTab(tab as any)}
+                  onClick={() => goToTab(tab)}
                 >
                   {tab}
                 </button>
@@ -128,10 +141,26 @@ export default function LibraryPage() {
                 />
               </div>
 
-              <button className={styles.filterBtn}>
+              <button className={styles.filterBtn} onClick={() => setShowFilters((value) => !value)} aria-pressed={showFilters}>
                 <IconList size={16} />
-                <span>Filter</span>
+                <span>{showFilters ? 'Hide Filters' : 'Filter'}</span>
               </button>
+
+              {showFilters && (
+                <div className={styles.sortWrapper}>
+                  <select
+                    value={activeSubTab}
+                    onChange={(e) => goToTab(e.target.value as LibrarySubTab)}
+                    className={styles.sortSelect}
+                    aria-label="Shelf filter"
+                  >
+                    {(['All', 'Reading', 'Completed', 'Favorites', 'Planned', 'Dropped', 'History'] as LibrarySubTab[]).map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                  <IconChevronDown size={14} className={styles.sortChevron} />
+                </div>
+              )}
 
               <div className={styles.sortWrapper}>
                 <select
@@ -185,99 +214,183 @@ export default function LibraryPage() {
             })}
           </div>
 
-          {/* Currently Reading Slider */}
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                Currently Reading <span className={styles.sectionCount}>12</span>
-              </h2>
-              <Link to="/library/reading" className={styles.viewAllLink}>
-                View all
-              </Link>
-            </div>
+          {/* Filtered tab view — shown when a specific tab is active */}
+          {activeSubTab !== 'All' ? (
+            <section className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>
+                  {activeSubTab} <span className={styles.sectionCount}>{data.items.length}</span>
+                </h2>
+                {data.items.length === 0 && (
+                  <span className={styles.emptyHint}>Nothing here yet</span>
+                )}
+              </div>
 
-            <div className={styles.currentlyReadingGrid}>
-              {currentlyReading.map((novel) => (
-                <div key={novel.id} className={styles.carouselCard}>
-                  <div className={styles.carouselCoverWrap}>
-                    <Link to={`/novel/${novel.id}`}>
-                      <img src={novel.cover} alt={novel.title} className={styles.carouselCover} />
-                    </Link>
-                    <span className={styles.progressBadge}>{novel.progress}%</span>
-                  </div>
-                  <div className={styles.carouselInfo}>
-                    <Link to={`/novel/${novel.id}`} className={styles.carouselTitle}>
-                      {novel.title}
-                    </Link>
-                    <span className={styles.carouselChapter}>Ch. {novel.chapter}</span>
-                    <span className={styles.carouselUpdate}>{novel.updateTime}</span>
-                  </div>
+              {data.items.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <p className={styles.emptyTitle}>Your {activeSubTab.toLowerCase()} shelf is empty</p>
+                  <p className={styles.emptySub}>Start exploring and add novels to this shelf.</p>
+                  <Link to="/explore" className={styles.emptyExploreBtn}>Explore Novels</Link>
                 </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Completed grid */}
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                Completed <span className={styles.sectionCount}>27</span>
-              </h2>
-              <Link to="/library/completed" className={styles.viewAllLink}>
-                View all
-              </Link>
-            </div>
-            <div className={styles.completedGrid}>
-              {completed.map((novel) => (
-                <div key={novel.id} className={styles.gridCard}>
-                  <div className={styles.gridCoverWrap}>
-                    <Link to={`/novel/${novel.id}`}>
-                      <img src={novel.cover} alt={novel.title} className={styles.gridCover} />
-                    </Link>
-                    <div className={styles.checkmarkBadge}>
-                      <IconCheck size={10} className={styles.checkTick} />
+              ) : viewMode === 'list' ? (
+                <div className={styles.filteredListView}>
+                  {data.items.filter((novel) =>
+                    searchQuery ? novel.title.toLowerCase().includes(searchQuery.toLowerCase()) : true
+                  ).map((novel) => (
+                    <div key={novel.id} className={styles.listRow}>
+                      <Link to={`/novel/${novel.slug}`} className={styles.listCoverWrap}>
+                        {novel.cover && <img src={novel.cover} alt={novel.title} className={styles.listCoverImg} />}
+                      </Link>
+                      <div className={styles.listRowInfo}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.listRowTitle}>{novel.title}</Link>
+                        <span className={styles.listRowMeta}>{novel.author} · {novel.chapters} chapters · {novel.genre}</span>
+                        <div className={styles.listRowProgress}>
+                          <div className={styles.listProgressBar}>
+                            <div className={styles.listProgressFill} style={{ width: `${novel.progress ?? 0}%` }} />
+                          </div>
+                          <span className={styles.listProgressLabel}>Ch. {novel.currentChapter ?? 1} · {novel.progress ?? 0}%</span>
+                        </div>
+                      </div>
+                      <div className={styles.listRowActions}>
+                        <Link
+                          to={`/reader/${novel.slug}/${novel.currentChapter ?? 1}`}
+                          className={styles.listReadBtn}
+                        >
+                          Continue
+                        </Link>
+                        <span className={styles.listRowDate}>{novel.lastUpdate}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className={styles.gridInfo}>
-                    <Link to={`/novel/${novel.id}`} className={styles.gridTitle}>
-                      {novel.title}
-                    </Link>
-                    <span className={styles.gridChapter}>Ch. {novel.chapter}</span>
-                    <span className={styles.gridSubText}>{novel.date}</span>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              ) : (
+                <div className={styles.filteredGrid}>
+                  {data.items.filter((novel) =>
+                    searchQuery ? novel.title.toLowerCase().includes(searchQuery.toLowerCase()) : true
+                  ).map((novel) => (
+                    <div key={novel.id} className={styles.gridCard}>
+                      <div className={styles.gridCoverWrap}>
+                        <Link to={`/novel/${novel.slug}`}>
+                          {novel.cover && <img src={novel.cover} alt={novel.title} className={styles.gridCover} />}
+                        </Link>
+                        {novel.libraryStatus === 'completed' && (
+                          <div className={styles.checkmarkBadge}>
+                            <IconCheck size={10} className={styles.checkTick} />
+                          </div>
+                        )}
+                        {novel.progress !== undefined && novel.progress > 0 && novel.libraryStatus !== 'completed' && (
+                          <span className={styles.progressBadge}>{novel.progress}%</span>
+                        )}
+                      </div>
+                      <div className={styles.gridInfo}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.gridTitle}>
+                          {novel.title}
+                        </Link>
+                        <span className={styles.gridChapter}>Ch. {novel.currentChapter ?? novel.chapters}</span>
+                        <span className={styles.gridSubText}>{novel.date}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              {/* Currently Reading Slider */}
+              <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    Currently Reading <span className={styles.sectionCount}>{currentlyReading.length}</span>
+                  </h2>
+                  <Link to="/library/reading" className={styles.viewAllLink}>
+                    View all
+                  </Link>
+                </div>
 
-          {/* Planned grid */}
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                Planned <span className={styles.sectionCount}>28</span>
-              </h2>
-              <Link to="/library/planned" className={styles.viewAllLink}>
-                View all
-              </Link>
-            </div>
-            <div className={styles.completedGrid}>
-              {planned.map((novel) => (
-                <div key={novel.id} className={styles.gridCard}>
-                  <div className={styles.gridCoverWrap}>
-                    <Link to={`/novel/${novel.id}`}>
-                      <img src={novel.cover} alt={novel.title} className={styles.gridCover} />
-                    </Link>
-                  </div>
-                  <div className={styles.gridInfo}>
-                    <Link to={`/novel/${novel.id}`} className={styles.gridTitle}>
-                      {novel.title}
-                    </Link>
-                    <span className={styles.gridSubText}>{novel.sub}</span>
-                  </div>
+                <div className={styles.currentlyReadingGrid}>
+                  {currentlyReading.map((novel) => (
+                    <div key={novel.id} className={styles.carouselCard}>
+                      <div className={styles.carouselCoverWrap}>
+                        <Link to={`/novel/${novel.slug}`}>
+                          <img src={novel.cover} alt={novel.title} className={styles.carouselCover} />
+                        </Link>
+                        <span className={styles.progressBadge}>{novel.progress}%</span>
+                      </div>
+                      <div className={styles.carouselInfo}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.carouselTitle}>
+                          {novel.title}
+                        </Link>
+                        <span className={styles.carouselChapter}>Ch. {novel.currentChapter ?? 1}</span>
+                        <span className={styles.carouselUpdate}>{novel.lastUpdate}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
+
+              {/* Completed grid */}
+              <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    Completed <span className={styles.sectionCount}>{completed.length}</span>
+                  </h2>
+                  <Link to="/library/completed" className={styles.viewAllLink}>
+                    View all
+                  </Link>
+                </div>
+                <div className={styles.completedGrid}>
+                  {completed.map((novel) => (
+                    <div key={novel.id} className={styles.gridCard}>
+                      <div className={styles.gridCoverWrap}>
+                        <Link to={`/novel/${novel.slug}`}>
+                          <img src={novel.cover} alt={novel.title} className={styles.gridCover} />
+                        </Link>
+                        <div className={styles.checkmarkBadge}>
+                          <IconCheck size={10} className={styles.checkTick} />
+                        </div>
+                      </div>
+                      <div className={styles.gridInfo}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.gridTitle}>
+                          {novel.title}
+                        </Link>
+                        <span className={styles.gridChapter}>Ch. {novel.currentChapter ?? novel.chapters}</span>
+                        <span className={styles.gridSubText}>{novel.date}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Planned grid */}
+              <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    Planned <span className={styles.sectionCount}>{planned.length}</span>
+                  </h2>
+                  <Link to="/library/planned" className={styles.viewAllLink}>
+                    View all
+                  </Link>
+                </div>
+                <div className={styles.completedGrid}>
+                  {planned.map((novel) => (
+                    <div key={novel.id} className={styles.gridCard}>
+                      <div className={styles.gridCoverWrap}>
+                        <Link to={`/novel/${novel.slug}`}>
+                          <img src={novel.cover} alt={novel.title} className={styles.gridCover} />
+                        </Link>
+                      </div>
+                      <div className={styles.gridInfo}>
+                        <Link to={`/novel/${novel.slug}`} className={styles.gridTitle}>
+                          {novel.title}
+                        </Link>
+                        <span className={styles.gridSubText}>Plan to read</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
         </div>
 
         {/* Right Sidebar */}
@@ -310,18 +423,13 @@ export default function LibraryPage() {
                   />
                 </svg>
                 <div className={styles.radialText}>
-                  <span className={styles.wheelNum}>248h</span>
+                  <span className={styles.wheelNum}>{data.stats.readTimeLabel}</span>
                   <span className={styles.wheelLabel}>Total Read Time</span>
                 </div>
               </div>
 
               <div className={styles.genreStats}>
-                {[
-                  { name: 'Fantasy', hours: '142h', color: '#7C4DFF' },
-                  { name: 'Action', hours: '58h', color: '#4DA3FF' },
-                  { name: 'Adventure', hours: '24h', color: '#32D583' },
-                  { name: 'Others', hours: '24h', color: '#9CA7BF' },
-                ].map((g) => (
+                {genreStats.map((g) => (
                   <div key={g.name} className={styles.genreRow}>
                     <div className={styles.genreLabelCell}>
                       <span className={styles.colorIndicator} style={{ backgroundColor: g.color }} />
@@ -338,21 +446,30 @@ export default function LibraryPage() {
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <h3 className={styles.panelTitle}>Collections</h3>
-              <Link to="#" className={styles.panelHeaderLink}>
+              <Link to="/library/favorites" className={styles.panelHeaderLink}>
                 View all
               </Link>
             </div>
             <div className={styles.collectionsList}>
               {collections.map((c) => (
-                <div key={c.name} className={styles.collectionRow}>
+                <Link key={c.name} to={`/search?q=${encodeURIComponent(c.name)}`} className={styles.collectionRow}>
                   <div className={styles.colInfo}>
                     <span className={styles.colName}>{c.name}</span>
                     <span className={styles.colCount}>{c.count} novels</span>
                   </div>
                   <IconChevronRight size={14} className={styles.arrowIcon} />
-                </div>
+                </Link>
               ))}
-              <button className={styles.createCollectionBtn}>
+              <button
+                className={styles.createCollectionBtn}
+                onClick={() =>
+                  setCollections((items) =>
+                    items.some((item) => item.name === 'New Collection')
+                      ? items
+                      : [...items, { name: 'New Collection', count: 0 }],
+                  )
+                }
+              >
                 <IconPlus size={14} /> Create New Collection
               </button>
             </div>
@@ -368,10 +485,10 @@ export default function LibraryPage() {
             </div>
             <div className={styles.listWidget}>
               {continueReading.map((c) => (
-                <Link to={`/reader/${c.id}/${c.chapter}`} key={c.id} className={styles.listWidgetItem}>
+                <Link to={`/reader/${c.slug}/${c.currentChapter ?? 1}`} key={c.id} className={styles.listWidgetItem}>
                   <div className={styles.widgetMeta}>
                     <span className={styles.widgetTitle}>{c.title}</span>
-                    <span className={styles.widgetProgress}>Ch. {c.chapter} &middot; {c.progress}%</span>
+                    <span className={styles.widgetProgress}>Ch. {c.currentChapter ?? 1} &middot; {c.progress ?? 0}%</span>
                   </div>
                   <div className={styles.widgetBar}>
                     <div className={styles.widgetFill} style={{ width: `${c.progress}%` }} />
@@ -394,7 +511,7 @@ export default function LibraryPage() {
                 <div key={i} className={styles.recentlyItem}>
                   <div className={styles.recentlyInfo}>
                     <span className={styles.recentlyTitle}>{r.title}</span>
-                    <span className={styles.recentlySub}>Ch. {r.chapter} &middot; {r.date}</span>
+                    <span className={styles.recentlySub}>Ch. {r.currentChapter ?? r.chapters} &middot; {r.date}</span>
                   </div>
                   <IconCheck size={14} className={styles.checkIcon} />
                 </div>
@@ -415,7 +532,7 @@ export default function LibraryPage() {
                 <div key={i} className={styles.recentlyItem}>
                   <div className={styles.recentlyInfo}>
                     <span className={styles.recentlyTitle}>{r.title}</span>
-                    <span className={styles.recentlySub}>Ch. {r.chapter} &middot; {r.date}</span>
+                    <span className={styles.recentlySub}>Ch. {r.currentChapter ?? r.chapters} &middot; {r.date}</span>
                   </div>
                   <span className={styles.newBadgeMini}>NEW</span>
                 </div>

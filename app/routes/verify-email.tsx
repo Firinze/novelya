@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { IconMail, IconRefresh } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
@@ -9,6 +10,7 @@ export function meta() {
 
 export default function VerifyEmailPage() {
   const { resolvedScheme: scheme } = useColorScheme();
+  const [resent, setResent] = useState(false);
   return (
     <div className={styles.page}>
       <div className={styles.card}>
@@ -20,8 +22,8 @@ export default function VerifyEmailPage() {
         <p className={styles.subtitle}>
           We sent a verification link to your email. Please check your inbox and click the link to activate your account.
         </p>
-        <button className={styles.submitBtn}>
-          <IconRefresh size={16} /> Resend Email
+        <button className={styles.submitBtn} onClick={() => setResent(true)}>
+          <IconRefresh size={16} /> {resent ? 'Email Sent' : 'Resend Email'}
         </button>
         <p className={styles.switchText}>
           Wrong email? <Link to="/register" className={styles.switchLink}>Go back</Link>

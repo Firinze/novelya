@@ -1,31 +1,22 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, redirect, useLoaderData } from 'react-router';
 import {
   IconBook,
   IconBookmark,
   IconBolt,
   IconUsers,
-  IconBrandGooglePlay,
-  IconBrandApple,
-  IconWorld,
-  IconCloud,
-  IconWifi,
-  IconDeviceMobile,
   IconMoon,
   IconSun,
   IconChevronRight,
   IconArrowRight,
   IconStar,
-  IconSearch,
-  IconBrandTwitter,
-  IconBrandDiscord,
-  IconBrandInstagram,
-  IconBrandTiktok,
   IconDotsVertical,
   IconSparkles,
   IconFlame,
 } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
-import { novels } from '~/data/novels';
+import { getExploreData } from '~/models/novelya.server';
+import { getOptionalCurrentUser } from '~/models/novelya.server';
 import styles from './landing.module.css';
 
 export function meta() {
@@ -55,33 +46,35 @@ const features = [
   },
 ];
 
-const navLinks = [
-  { label: 'Home', href: '/' },
-  { label: 'Explore', href: '/explore' },
-  { label: 'Library', href: '/library' },
-  { label: 'Features', href: '/#features' },
-  { label: 'Pricing', href: '/#pricing' },
-  { label: 'About', href: '/#about' },
-];
+const navLinks: { label: string; href: string }[] = [];
 
-const stats = [
-  { icon: IconBook, value: '10K+', label: 'Novels' },
-  { icon: IconUsers, value: '2M+', label: 'Readers' },
-  { icon: IconBookmark, value: '50K+', label: 'Chapters' },
-  { icon: IconStar, value: '100+', label: 'Genres' },
-];
+const footerLinks: Record<string, string[]> = {};
 
-const footerLinks = {
-  Explore: ['All Novels', 'Top Rankings', 'Latest Updates', 'Genres', 'Search'],
-  Library: ['Reading', 'Completed', 'Favorites', 'Planned', 'History'],
-  Support: ['Help Center', 'Contact Us', 'Terms of Service', 'Privacy Policy', 'Guidelines'],
-  About: ['About Novelya', 'Our Mission', 'Careers', 'News & Blog'],
-};
+export async function loader({ request }: { request: Request }) {
+  if (await getOptionalCurrentUser(request)) {
+    throw redirect('/home');
+  }
+
+  return getExploreData();
+}
 
 export default function LandingPage() {
+  const data = useLoaderData<typeof loader>();
   const { resolvedScheme, setColorScheme } = useColorScheme();
+  const [savedNovelIds, setSavedNovelIds] = useState<Set<string>>(new Set());
+  const [featuredOffset, setFeaturedOffset] = useState(0);
   const isDark = resolvedScheme === 'dark';
-  const trendingNovels = novels.slice(0, 6);
+  const baseTrendingNovels = data.trending.slice(0, 6);
+  const trendingNovels = [
+    ...baseTrendingNovels.slice(featuredOffset),
+    ...baseTrendingNovels.slice(0, featuredOffset),
+  ];
+  const stats = [
+    { icon: IconBook, value: `${data.latest.length}+`, label: 'Novels' },
+    { icon: IconUsers, value: 'Live', label: 'Readers' },
+    { icon: IconBookmark, value: `${data.latest.reduce((sum, novel) => sum + novel.chapters, 0)}+`, label: 'Chapters' },
+    { icon: IconStar, value: `${data.genres.length}+`, label: 'Genres' },
+  ];
 
   return (
     <div className={styles.page}>
@@ -169,7 +162,7 @@ export default function LandingPage() {
           <div className={styles.trendingWrapper}>
             <div className={styles.trendingGrid}>
               {trendingNovels.map((n, idx) => (
-                <Link to={`/novel/${n.id}`} key={n.id} className={styles.trendingCard}>
+                <Link to={`/novel/${n.slug}`} key={n.id} className={styles.trendingCard}>
                   <div className={styles.trendingImgWrap}>
                     <img src={n.cover} alt={n.title} className={styles.trendingCover} />
                     <div className={styles.trendingRankBadge}>{idx + 1}</div>
@@ -178,10 +171,16 @@ export default function LandingPage() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        setSavedNovelIds((items) => {
+                          const next = new Set(items);
+                          next.has(n.id) ? next.delete(n.id) : next.add(n.id);
+                          return next;
+                        });
                       }}
                       aria-label="More actions"
+                      aria-pressed={savedNovelIds.has(n.id)}
                     >
-                      <IconDotsVertical size={16} />
+                      {savedNovelIds.has(n.id) ? <IconBookmark size={16} fill="currentColor" /> : <IconDotsVertical size={16} />}
                     </button>
                     <div className={styles.trendingOverlay}>
                       <span className={styles.trendingGenre}>{n.genre}</span>
@@ -198,7 +197,7 @@ export default function LandingPage() {
                 </Link>
               ))}
             </div>
-            <button className={styles.slideNextBtn} aria-label="Next">
+            <button className={styles.slideNextBtn} onClick={() => setFeaturedOffset((value) => (value + 1) % trendingNovels.length)} aria-label="Next">
               <IconChevronRight size={20} />
             </button>
           </div>
@@ -229,43 +228,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Cross Platform */}
-      <section className={styles.crossPlatform}>
-        <div className={styles.cpInner}>
-          <div className={styles.cpVisual}>
-            <img src="/devices-mockup.png" alt="Cross-Platform Mockup" className={styles.cpMockupImg} />
-          </div>
-          <div className={styles.cpContent}>
-            <p className={styles.cpEyebrow}>READ ANYWHERE</p>
-            <h2 className={styles.cpTitle}>Cross-Platform. Always With You.</h2>
-            <p className={styles.cpDesc}>
-              Read on any device, anytime, anywhere.<br />
-              Seamless sync between web and mobile.
-            </p>
-            <div className={styles.cpStores}>
-              <a href="#" className={styles.storeBtn}>
-                <IconBrandGooglePlay size={20} />
-                Get it on Google Play
-              </a>
-              <a href="#" className={styles.storeBtn}>
-                <IconBrandApple size={20} />
-                Download on the App Store
-              </a>
-              <a href="#" className={styles.storeBtn}>
-                <IconWorld size={20} />
-                Read on Web
-              </a>
-            </div>
-            <div className={styles.cpFeatures}>
-              <div className={styles.cpFeature}><IconCloud size={16} /> Cloud Sync</div>
-              <div className={styles.cpFeature}><IconWifi size={16} /> Offline Reading</div>
-              <div className={styles.cpFeature}><IconDeviceMobile size={16} /> PWA Support</div>
-              <div className={styles.cpFeature}>{isDark ? <IconMoon size={16} /> : <IconSun size={16} />} Dark & Light Mode</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Final CTA Banner */}
       <section className={styles.ctaBanner}>
         <div className={styles.ctaBannerInner}>
@@ -287,44 +249,13 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <div className={styles.footerBrand}>
+          <div className={styles.footerCentered}>
             <img src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} alt="Novelya" className={styles.footerLogo} />
             <p className={styles.footerBrandDesc}>
               Your premium destination for webnovels and immersive stories.
             </p>
-            <div className={styles.footerSocials}>
-              <a href="#" className={styles.footerSocial} aria-label="Twitter"><IconBrandTwitter size={18} /></a>
-              <a href="#" className={styles.footerSocial} aria-label="Discord"><IconBrandDiscord size={18} /></a>
-              <a href="#" className={styles.footerSocial} aria-label="Instagram"><IconBrandInstagram size={18} /></a>
-              <a href="#" className={styles.footerSocial} aria-label="TikTok"><IconBrandTiktok size={18} /></a>
-            </div>
+            <p className={styles.footerCopyright}>© 2025 Novelya. All rights reserved.</p>
           </div>
-          {Object.entries(footerLinks).map(([section, links]) => (
-            <div key={section} className={styles.footerCol}>
-              <h4 className={styles.footerColTitle}>{section}</h4>
-              <ul className={styles.footerLinks}>
-                {links.map((l) => (
-                  <li key={l}><a href="#" className={styles.footerLink}>{l}</a></li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <div className={styles.footerNewsletter}>
-            <h4 className={styles.footerColTitle}>Stay in the loop</h4>
-            <p className={styles.footerNewsletterDesc}>Get the latest updates and exclusive content.</p>
-            <div className={styles.newsletterForm}>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className={styles.newsletterInput}
-                aria-label="Email for newsletter"
-              />
-              <button className={styles.newsletterBtn}>Subscribe</button>
-            </div>
-          </div>
-        </div>
-        <div className={styles.footerBottom}>
-          <p>© 2025 Novelya. All rights reserved.</p>
         </div>
       </footer>
     </div>

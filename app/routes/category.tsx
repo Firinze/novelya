@@ -1,4 +1,5 @@
-import { useParams, Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useLoaderData, useParams } from 'react-router';
 import {
   IconStar,
   IconChevronRight,
@@ -19,7 +20,7 @@ import {
   IconArrowDownRight,
   IconSparkles,
 } from '@tabler/icons-react';
-import { novels } from '~/data/novels';
+import { getNovelsPageData } from '~/models/novelya.server';
 import styles from './category.module.css';
 
 export function meta({ params }: { params: { slug: string } }) {
@@ -48,21 +49,26 @@ const subGenres = [
   { name: 'Mythical', count: '732', icon: IconFlame },
 ];
 
-const trendingInFantasy = [
-  { id: '1', title: 'Solo Leveling', chapters: 179, trend: 122, isUp: true, cover: '/novels/solo-leveling.jpg' },
-  { id: '2', title: 'The Lone Leveler', chapters: 134, trend: 8, isUp: true, cover: '/novels/beginning-after-end.jpg' },
-  { id: '3', title: 'Dungeon Odyssey', chapters: 98, trend: 5, isUp: true, cover: '/novels/regressed-family.jpg' },
-  { id: '4', title: 'Supreme Magus', chapters: 256, trend: 3, isUp: false, cover: '/novels/omniscient-reader.jpg' },
-  { id: '5', title: 'Tales of Demons and Gods', chapters: 499, trend: 2, isUp: true, cover: '/novels/northern-blade.jpg' },
-];
+export async function loader({ params }: { params: { slug: string } }) {
+  return getNovelsPageData({ genreSlug: params.slug, order: 'trending', limit: 48 });
+}
 
 export default function CategoryPage() {
+  const data = useLoaderData<typeof loader>();
   const { slug } = useParams();
   const name = (slug ?? 'fantasy').charAt(0).toUpperCase() + (slug ?? 'fantasy').slice(1);
   const desc = descriptions[slug ?? 'fantasy'] ?? 'Discover novels in this genre.';
+  const [activeTab, setActiveTab] = useState('All Novels');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   
-  // Get 6 novels for the grid representation
-  const allNovels = novels.slice(0, 6);
+  const allNovels = data.novels;
+  const trendingInFantasy = data.novels.slice(0, 5).map((novel, index) => ({
+    ...novel,
+    trend: Math.max(1, 100 - index * 12),
+    isUp: index < 3,
+  }));
 
   return (
     <div className={styles.page}>
@@ -118,7 +124,7 @@ export default function CategoryPage() {
           </div>
           <div className={styles.subGenresRow}>
             {subGenres.map(({ name: sName, count, icon: Icon }) => (
-              <div key={sName} className={styles.subGenreCard}>
+              <Link key={sName} to={`/search?q=${encodeURIComponent(sName)}`} className={styles.subGenreCard}>
                 <div className={styles.subGenreIcon}>
                   <Icon size={20} />
                 </div>
@@ -126,7 +132,7 @@ export default function CategoryPage() {
                   <p className={styles.subGenreName}>{sName}</p>
                   <p className={styles.subGenreCount}>{count} Novels</p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -135,7 +141,13 @@ export default function CategoryPage() {
         <div className={styles.tabToolbar}>
           <div className={styles.tabs}>
             {['All Novels', 'Ongoing', 'Completed', 'Hiatus'].map((tab, i) => (
-              <button key={tab} className={`${styles.tabBtn} ${i === 0 ? styles.tabBtnActive : ''}`}>{tab}</button>
+              <button
+                key={tab}
+                className={`${styles.tabBtn} ${activeTab === tab ? styles.tabBtnActive : ''}`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab}
+              </button>
             ))}
           </div>
           <div className={styles.toolbarRight}>
@@ -146,8 +158,20 @@ export default function CategoryPage() {
               </select>
             </div>
             <div className={styles.viewToggle}>
-              <button className={`${styles.viewBtn} ${styles.viewBtnActive}`} aria-label="Grid view"><IconLayoutGrid size={15} /></button>
-              <button className={styles.viewBtn} aria-label="List view"><IconLayoutGrid size={15} style={{ transform: 'rotate(90deg)' }} /></button>
+              <button
+                className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+              >
+                <IconLayoutGrid size={15} />
+              </button>
+              <button
+                className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+              >
+                <IconLayoutGrid size={15} style={{ transform: 'rotate(90deg)' }} />
+              </button>
             </div>
           </div>
         </div>
@@ -157,7 +181,7 @@ export default function CategoryPage() {
         {/* Grid of Novels */}
         <div className={styles.grid}>
           {allNovels.map((novel, idx) => (
-            <Link key={novel.id} to={`/novel/${novel.id}`} className={styles.novelCard}>
+            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.novelCard}>
               <div className={styles.coverWrap}>
                 <img src={novel.cover} alt={novel.title} className={styles.cover} loading="lazy" />
                 <div className={styles.rankBadge}>{idx + 1}</div>
@@ -166,10 +190,16 @@ export default function CategoryPage() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    setBookmarkedIds((items) => {
+                      const next = new Set(items);
+                      next.has(novel.id) ? next.delete(novel.id) : next.add(novel.id);
+                      return next;
+                    });
                   }}
                   aria-label="Bookmark"
+                  aria-pressed={bookmarkedIds.has(novel.id)}
                 >
-                  <IconBookmark size={15} />
+                  <IconBookmark size={15} fill={bookmarkedIds.has(novel.id) ? 'currentColor' : 'none'} />
                 </button>
               </div>
               <p className={styles.novelTitle}>{novel.title}</p>
@@ -193,7 +223,14 @@ export default function CategoryPage() {
         {/* Pagination */}
         <div className={styles.pagination}>
           {[1, 2, 3, 4, 5, '...', 65].map((p, i) => (
-            <button key={i} className={`${styles.pageBtn} ${p === 1 ? styles.pageBtnActive : ''}`}>{p}</button>
+            <button
+              key={i}
+              className={`${styles.pageBtn} ${p === currentPage ? styles.pageBtnActive : ''}`}
+              disabled={p === '...'}
+              onClick={() => typeof p === 'number' && setCurrentPage(p)}
+            >
+              {p}
+            </button>
           ))}
         </div>
       </div>
@@ -204,7 +241,9 @@ export default function CategoryPage() {
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <span className={styles.panelTitle}><IconFilter size={16} /> Filters</span>
-            <button className={styles.panelReset}>Reset all</button>
+            <button className={styles.panelReset} onClick={() => { setActiveTab('All Novels'); setCurrentPage(1); }}>
+              Reset all
+            </button>
           </div>
 
           <div className={styles.filterGroup}>
@@ -255,7 +294,7 @@ export default function CategoryPage() {
             </div>
           </div>
 
-          <button className={styles.applyBtn}><IconFilter size={15} /> Apply Filters</button>
+          <button className={styles.applyBtn} onClick={() => setCurrentPage(1)}><IconFilter size={15} /> Apply Filters</button>
         </div>
 
         {/* Trending in Category */}
@@ -266,7 +305,7 @@ export default function CategoryPage() {
           </div>
           <div className={styles.trendingList}>
             {trendingInFantasy.map((n, idx) => (
-              <Link key={n.id} to={`/novel/${n.id}`} className={styles.trendingRow}>
+              <Link key={n.id} to={`/novel/${n.slug}`} className={styles.trendingRow}>
                 <span className={styles.trendingRank}>{idx + 1}</span>
                 <img src={n.cover} alt={n.title} className={styles.trendingCover} />
                 <div className={styles.trendingInfo}>
@@ -286,7 +325,7 @@ export default function CategoryPage() {
         <div className={styles.panel}>
           <h3 className={styles.panelTitle}>Can't find what you're looking for?</h3>
           <p className={styles.panelDesc}>Request a novel and we'll notify you when it's available!</p>
-          <button className={styles.requestBtn}>Request a Novel <IconChevronRight size={14} /></button>
+          <Link to="/explore" className={styles.requestBtn}>Request a Novel <IconChevronRight size={14} /></Link>
         </div>
       </aside>
     </div>

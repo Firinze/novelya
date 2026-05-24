@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { IconCheck, IconChevronRight, IconSparkles, IconBook } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
+import { requireCurrentUser } from '~/models/novelya.server';
 import styles from './onboarding.module.css';
 
 export function meta() {
   return [{ title: 'Welcome to Novelya' }];
+}
+
+export async function loader({ request }: { request: Request }) {
+  await requireCurrentUser(request);
+  return null;
 }
 
 const genres = ['Action', 'Fantasy', 'Romance', 'Sci-Fi', 'Cultivation', 'Adventure', 'Mystery', 'System', 'Reincarnation', 'Horror', 'Harem', 'Slice of Life'];

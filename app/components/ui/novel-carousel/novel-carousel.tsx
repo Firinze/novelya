@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { NovelCard } from '../novel-card/novel-card';
-import type { Novel } from '~/data/novels';
+import type { NovelView as Novel } from '~/models/novelya.server';
 import styles from './novel-carousel.module.css';
 
 interface NovelCarouselProps {
