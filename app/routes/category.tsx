@@ -222,7 +222,7 @@ export default function CategoryPage() {
 
         {/* Pagination */}
         <div className={styles.pagination}>
-          {[1, 2, 3, 4, 5, '...', 65].map((p, i) => (
+          {[1, 2, 3, '...', 65].map((p, i) => (
             <button
               key={i}
               className={`${styles.pageBtn} ${p === currentPage ? styles.pageBtnActive : ''}`}

@@ -228,6 +228,79 @@
   transform: scale(1.04);
 }
 
+.updateRow {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.updateCover {
+  width: 56px;
+  height: 76px;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  background: var(--color-bg-secondary);
+  flex-shrink: 0;
+  transition: transform var(--transition-base);
+}
+
+.updateRow:hover .updateCover {
+  transform: scale(1.04);
+}
+
+.updateInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.updateTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.updateTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.updateMeta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.updateTags {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.updateStats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.updateStats span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .infoCol {
   flex: 1;
   min-width: 0;
@@ -738,6 +811,26 @@
   background: var(--color-primary-hover);
   box-shadow: 0 6px 20px rgba(124, 77, 255, 0.5);
   transform: translateY(-1px);
+}
+
+.miniNovelRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.miniNovelRow:last-child {
+  border-bottom: 0;
+}
+
+.miniNovelRow:hover {
+  color: var(--color-primary);
 }
 
 .bellDecoration {

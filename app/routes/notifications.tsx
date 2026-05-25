@@ -26,7 +26,6 @@ export async function action({ request }: { request: Request }) {
 export default function NotificationsPage() {
   const data = useLoaderData<typeof loader>();
   const [activeTab, setActiveTab] = useState<'All' | 'Unread' | 'Updates' | 'System'>('All');
-  const [pushEnabled, setPushEnabled] = useState(false);
   const unreadCount = data.notifications.filter((item) => !item.read).length;
   const visibleNotifications = data.notifications.filter((notif) => {
     if (activeTab === 'Unread') return !notif.read;
@@ -78,6 +77,12 @@ export default function NotificationsPage() {
             <div className={styles.groupBlock}>
               <h3 className={styles.groupHeader}>Recent</h3>
               <div className={styles.groupList}>
+                {visibleNotifications.length === 0 && (
+                  <div className={styles.emptyState}>
+                    <IconBell size={22} />
+                    <span>No notifications yet.</span>
+                  </div>
+                )}
                 {visibleNotifications.map((notif) => {
                   const Icon = notif.type === 'chapter' ? IconBook : IconBell;
                   return (
@@ -120,18 +125,7 @@ export default function NotificationsPage() {
             </div>
           </div>
 
-          <div className={styles.newsletterPanel}>
-            <div className={styles.newsletterContent}>
-              <h3 className={styles.newsletterTitle}>Never miss an update!</h3>
-              <p className={styles.newsletterDesc}>Enable push notifications for new chapters and activity.</p>
-              <button className={styles.enableNotificationsBtn} onClick={() => setPushEnabled((value) => !value)} aria-pressed={pushEnabled}>
-                {pushEnabled ? 'Notifications Enabled' : 'Enable Notifications'}
-              </button>
-            </div>
-            <div className={styles.bellDecoration}>
-              <IconBell size={76} className={styles.bellDecorIcon} />
-            </div>
-          </div>
+          {/* Push notification opt-in disabled until browser push is fully wired. */}
 
           <div className={styles.panel}>
             <h3 className={styles.panelTitle}>Summary</h3>

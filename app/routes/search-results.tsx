@@ -6,8 +6,9 @@ import {
   IconLayoutGrid,
   IconList,
   IconBookmark,
+  IconChevronLeft,
+  IconChevronRight,
   IconFilter,
-  IconChevronDown,
   IconCircleCheck,
 } from '@tabler/icons-react';
 import { Link, useLoaderData, useNavigate, useSearchParams } from 'react-router';
@@ -18,39 +19,149 @@ export function meta() {
   return [{ title: 'Search Results — Novelya' }];
 }
 
-const filterGroups = [
-  { label: 'Status', values: ['All', 'Ongoing', 'Completed', 'Hiatus'] },
-  { label: 'Chapters', values: ['Any', '< 100', '100-500', '500+'] },
-  { label: 'Rating', values: ['All', '4.5+', '4.0+', '3.5+'] },
-  { label: 'Year', values: ['All', '2024', '2023', '2022'] },
-  { label: 'Language', values: ['All', 'English', 'Korean', 'Chinese'] },
-  { label: 'Sort by', values: ['Relevance', 'Latest First', 'Most Popular', 'Best Rating'] },
-];
+const statusOptions = ['All', 'Ongoing', 'Completed', 'Hiatus'];
+const chapterOptions = ['Any', '< 100', '100 - 500', '500+'];
+const ratingOptions = ['All', '4.5+', '4.0+', '3.5+'];
+const yearOptions = ['All', '2026', '2025', '2024', '2023', '2022'];
+const languageOptions = ['All', 'English', 'Korean', 'Chinese'];
+const sortOptions = ['Relevance', 'Latest First', 'Most Popular', 'Best Rating', 'Most Chapters'];
+
+function parsePage(value: string | null) {
+  const page = Number.parseInt(value ?? '1', 10);
+  return Number.isFinite(page) && page > 0 ? page : 1;
+}
+
+function paginationItems(page: number, totalPages: number) {
+  if (totalPages <= 4) return Array.from({ length: totalPages }, (_, index) => index + 1);
+  const items: Array<number | string> = [1, 2, 3];
+  if (totalPages > 4) items.push('...');
+  items.push(totalPages);
+  return items;
+}
+
+function statusToDb(value: string | null) {
+  if (value === 'Completed') return 'completed';
+  if (value === 'Hiatus') return 'hiatus';
+  if (value === 'Ongoing') return 'ongoing';
+  return undefined;
+}
+
+function statusToLabel(value: string | null) {
+  if (value === 'completed') return 'Completed';
+  if (value === 'hiatus') return 'Hiatus';
+  if (value === 'ongoing') return 'Ongoing';
+  return 'All';
+}
+
+function chapterRangeToDb(value: string | null) {
+  if (value === '< 100') return 'lt100';
+  if (value === '100 - 500') return '100-500';
+  if (value === '500+') return '500plus';
+  return undefined;
+}
+
+function ratingToMin(value: string | null) {
+  if (!value || value === 'All') return undefined;
+  const parsed = Number.parseFloat(value.replace('+', ''));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function languageToCode(value: string | null) {
+  if (value === 'English') return 'en';
+  if (value === 'Korean') return 'ko';
+  if (value === 'Chinese') return 'zh';
+  return undefined;
+}
+
+function sortToOrder(value: string | null) {
+  if (value === 'Most Popular') return 'trending';
+  if (value === 'Best Rating') return 'rating';
+  if (value === 'Most Chapters') return 'chapters';
+  return 'latest';
+}
+
+function parseYear(value: string | null) {
+  const year = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(year) && year > 1900 ? year : undefined;
+}
 
 export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   const q = url.searchParams.get('q') ?? '';
-  return getNovelsPageData({ search: q, order: 'latest', limit: 80 });
+  return getNovelsPageData({
+    search: q,
+    genreSlug: url.searchParams.get('genre') || undefined,
+    status: statusToDb(url.searchParams.get('status')),
+    chapterRange: chapterRangeToDb(url.searchParams.get('chapters')),
+    ratingMin: ratingToMin(url.searchParams.get('rating')),
+    year: parseYear(url.searchParams.get('year')),
+    language: languageToCode(url.searchParams.get('language')),
+    order: sortToOrder(url.searchParams.get('sort')),
+    page: parsePage(url.searchParams.get('page')),
+    limit: 20,
+  });
 }
 
 export default function SearchResultsPage() {
   const data = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const q = searchParams.get('q') ?? 'solo leveling';
-  const [activeTab, setActiveTab] = useState(0);
+  const q = searchParams.get('q') ?? '';
+  const activeTab = searchParams.get('type') === 'genres' ? 'genres' : searchParams.get('type') === 'novels' ? 'novels' : 'all';
   const [searchSaved, setSearchSaved] = useState(false);
-  const [activePage, setActivePage] = useState(1);
   const [showKeywordFilter, setShowKeywordFilter] = useState(true);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
-  const [sortBy, setSortBy] = useState('Relevance');
+  const [genreSlug, setGenreSlug] = useState(searchParams.get('genre') ?? '');
+  const [status, setStatus] = useState(statusToLabel(searchParams.get('status')));
+  const [chaptersFilter, setChaptersFilter] = useState(searchParams.get('chapters') ?? 'Any');
+  const [ratingFilter, setRatingFilter] = useState(searchParams.get('rating') ?? 'All');
+  const [yearFilter, setYearFilter] = useState(searchParams.get('year') ?? 'All');
+  const [languageFilter, setLanguageFilter] = useState(searchParams.get('language') ?? 'All');
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') ?? 'Relevance');
 
   const allResults = data.novels;
-  const relatedSearches = data.genres.slice(0, 5).map((genre) => genre.name);
-  const dynamicFilterGroups = [
-    { label: 'Genre', values: ['All', ...data.genres.slice(0, 8).map((genre) => genre.name)] },
-    ...filterGroups,
-  ];
+  const pages = paginationItems(data.pagination.page, data.pagination.totalPages);
+  const firstResult = data.pagination.total === 0 ? 0 : (data.pagination.page - 1) * data.pagination.limit + 1;
+  const lastResult = Math.min(data.pagination.total, data.pagination.page * data.pagination.limit);
+  const matchingGenres = q
+    ? data.genres.filter((genre) => genre.name.toLowerCase().includes(q.toLowerCase()))
+    : data.genres;
+  const relatedSearches = matchingGenres.length > 0 ? matchingGenres.slice(0, 5).map((genre) => genre.name) : data.genres.slice(0, 5).map((genre) => genre.name);
+  const buildPath = (page = 1, nextType = activeTab, nextSort = sortBy) => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (nextType !== 'all') params.set('type', nextType);
+    if (genreSlug) params.set('genre', genreSlug);
+    if (status !== 'All') params.set('status', status);
+    if (chaptersFilter !== 'Any') params.set('chapters', chaptersFilter);
+    if (ratingFilter !== 'All') params.set('rating', ratingFilter);
+    if (yearFilter !== 'All') params.set('year', yearFilter);
+    if (languageFilter !== 'All') params.set('language', languageFilter);
+    if (nextSort !== 'Relevance') params.set('sort', nextSort);
+    if (page > 1) params.set('page', String(page));
+    const search = params.toString();
+    return search ? `/search?${search}` : '/search';
+  };
+  const goToPage = (page: number) => {
+    navigate(buildPath(page));
+  };
+  const applyFilters = (nextSort = sortBy) => {
+    navigate(buildPath(1, activeTab, nextSort));
+  };
+  const resetFilters = () => {
+    setGenreSlug('');
+    setStatus('All');
+    setChaptersFilter('Any');
+    setRatingFilter('All');
+    setYearFilter('All');
+    setLanguageFilter('All');
+    setSortBy('Relevance');
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (activeTab !== 'all') params.set('type', activeTab);
+    const search = params.toString();
+    navigate(search ? `/search?${search}` : '/search');
+  };
 
   return (
     <div className={styles.page}>
@@ -62,9 +173,17 @@ export default function SearchResultsPage() {
 
         <div className={styles.tabsRow}>
           <div className={styles.tabsList}>
-            {[`All ${allResults.length}`, `Novels ${allResults.length}`, `Genres ${data.genres.length}`].map((tab, i) => (
-              <button key={i} className={`${styles.tab} ${i === activeTab ? styles.tabActive : ''}`} onClick={() => setActiveTab(i)}>
-                {tab}
+            {[
+              { key: 'all', label: `All ${data.pagination.total + matchingGenres.length}` },
+              { key: 'novels', label: `Novels ${data.pagination.total}` },
+              { key: 'genres', label: `Genres ${matchingGenres.length}` },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                className={`${styles.tab} ${tab.key === activeTab ? styles.tabActive : ''}`}
+                onClick={() => navigate(buildPath(1, tab.key))}
+              >
+                {tab.label}
               </button>
             ))}
           </div>
@@ -74,12 +193,23 @@ export default function SearchResultsPage() {
         </div>
 
         <div className={styles.resultsBar}>
-          <p className={styles.resultsCount}>{allResults.length} novels found</p>
+          <p className={styles.resultsCount}>
+            {data.pagination.total} novels found
+            {data.pagination.total > 0 ? ` · ${firstResult}-${lastResult} shown` : ''}
+          </p>
           <div className={styles.resultsRight}>
             <div className={styles.sortWrap}>
               <span className={styles.sortLabel}>Sort by</span>
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={styles.sortSelect} aria-label="Sort options">
-                {['Relevance', 'Latest First', 'Most Popular', 'Best Rating'].map((o) => <option key={o}>{o}</option>)}
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  applyFilters(e.target.value);
+                }}
+                className={styles.sortSelect}
+                aria-label="Sort options"
+              >
+                {sortOptions.map((o) => <option key={o}>{o}</option>)}
               </select>
             </div>
             <div className={styles.viewToggle}>
@@ -89,12 +219,24 @@ export default function SearchResultsPage() {
           </div>
         </div>
 
-        <div className={styles.listView}>
-          {allResults.map((novel, idx) => (
-            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.listRow}>
+        {(activeTab === 'all' || activeTab === 'genres') && matchingGenres.length > 0 && (
+          <div className={styles.genreResults}>
+            {matchingGenres.slice(0, activeTab === 'genres' ? matchingGenres.length : 6).map((genre) => (
+              <Link key={genre.slug} to={`/category/${genre.slug}`} className={styles.genreResultCard}>
+                <span>{genre.name}</span>
+                <small>{genre.count} novels</small>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {activeTab !== 'genres' && (
+          <div className={styles.listView}>
+            {allResults.map((novel, idx) => (
+              <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.listRow}>
               <div className={styles.listCoverWrap}>
                 <img src={novel.cover} alt={novel.title} className={styles.listCover} loading="lazy" />
-                <div className={styles.listRankBadge}>{idx + 1}</div>
+                <div className={styles.listRankBadge}>{firstResult + idx}</div>
                 <div className={styles.listCoverOverlay}>
                   <span className={styles.listGenreLabel}>{novel.title.toUpperCase()}</span>
                 </div>
@@ -150,39 +292,98 @@ export default function SearchResultsPage() {
                 </button>
               </div>
             </Link>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
-        <div className={styles.pagination}>
-          {[1, 2, 3, 4, 5, '...', 18].map((p, i) => (
+        {activeTab !== 'genres' && (
+          <div className={styles.pagination}>
+          <button
+            className={styles.pageBtn}
+            disabled={data.pagination.page <= 1}
+            onClick={() => goToPage(data.pagination.page - 1)}
+            aria-label="Previous page"
+          >
+            <IconChevronLeft size={15} />
+          </button>
+          {pages.map((p, i) => (
             <button
               key={i}
-              className={`${styles.pageBtn} ${p === activePage ? styles.pageBtnActive : ''}`}
+              className={`${styles.pageBtn} ${p === data.pagination.page ? styles.pageBtnActive : ''}`}
               disabled={p === '...'}
-              onClick={() => typeof p === 'number' && setActivePage(p)}
+              onClick={() => {
+                if (typeof p !== 'number') return;
+                goToPage(p);
+              }}
             >
               {p}
             </button>
           ))}
-        </div>
+          <button
+            className={styles.pageBtn}
+            disabled={data.pagination.page >= data.pagination.totalPages}
+            onClick={() => goToPage(data.pagination.page + 1)}
+            aria-label="Next page"
+          >
+            <IconChevronRight size={15} />
+          </button>
+          </div>
+        )}
       </div>
 
       <aside className={styles.aside}>
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <h3 className={styles.panelTitle}><IconFilter size={16} /> Filters</h3>
-            <button className={styles.panelReset} onClick={() => setSortBy('Relevance')}>Reset all</button>
+            <button className={styles.panelReset} onClick={resetFilters}>Reset all</button>
           </div>
-          {dynamicFilterGroups.map(({ label }) => (
-            <div key={label} className={styles.filterRow}>
-              <span className={styles.filterLabel}>{label}</span>
-              <div className={styles.filterRowRight}>
-                <span className={styles.filterVal}>All</span>
-                <IconChevronDown size={14} className={styles.filterIcon} />
-              </div>
-            </div>
-          ))}
-          <button className={styles.applyBtn} onClick={() => setActivePage(1)}><IconFilter size={15} /> Apply Filters</button>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Genre</label>
+            <select value={genreSlug} onChange={(e) => setGenreSlug(e.target.value)} className={styles.filterSelect} aria-label="Genre filter">
+              <option value="">All</option>
+              {data.genres.map((genre) => <option key={genre.slug} value={genre.slug}>{genre.name}</option>)}
+            </select>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Status</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className={styles.filterSelect} aria-label="Status filter">
+              {statusOptions.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Chapters</label>
+            <select value={chaptersFilter} onChange={(e) => setChaptersFilter(e.target.value)} className={styles.filterSelect} aria-label="Chapters filter">
+              {chapterOptions.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Rating</label>
+            <select value={ratingFilter} onChange={(e) => setRatingFilter(e.target.value)} className={styles.filterSelect} aria-label="Rating filter">
+              {ratingOptions.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Year</label>
+            <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} className={styles.filterSelect} aria-label="Year filter">
+              {yearOptions.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.filterLabel}>Language</label>
+            <select value={languageFilter} onChange={(e) => setLanguageFilter(e.target.value)} className={styles.filterSelect} aria-label="Language filter">
+              {languageOptions.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+
+          <button className={styles.applyBtn} onClick={() => applyFilters()}>
+            <IconFilter size={15} /> Apply Filters
+          </button>
         </div>
 
         <div className={styles.panel}>
@@ -192,7 +393,7 @@ export default function SearchResultsPage() {
           </div>
           {showKeywordFilter && (
             <div className={styles.activeFilter}>
-              <span className={styles.activeFilterLabel}>Keyword: {q}</span>
+              <span className={styles.activeFilterLabel}>Keyword: {q || 'All'}</span>
               <button className={styles.activeFilterRemove} onClick={() => setShowKeywordFilter(false)} aria-label="Remove filter">
                 <IconX size={12} />
               </button>

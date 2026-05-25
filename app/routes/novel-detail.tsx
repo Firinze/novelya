@@ -44,11 +44,11 @@ export async function action({ request }: { request: Request }) {
 
 export default function NovelDetailPage() {
   const { novel, chapters, related, stats } = useLoaderData<typeof loader>();
-  const [activeTab, setActiveTab] = useState<'about' | 'chapters' | 'reviews' | 'discussions' | 'more'>('about');
+  const [activeTab, setActiveTab] = useState<'about' | 'chapters'>('about');
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  const firstChapter = chapters[0];
-  const continueChapter = novel.currentChapter ?? firstChapter?.number ?? 1;
+  const continueChapter = novel.currentChapter ?? 1;
+  const progress = Math.max(0, Math.min(100, novel.progress ?? 0));
 
   return (
     <div className={styles.page}>
@@ -122,7 +122,7 @@ export default function NovelDetailPage() {
           </div>
 
           <div className={styles.tabsRow} role="tablist">
-            {(['about', 'chapters', 'reviews', 'discussions', 'more'] as const).map((tab) => (
+            {(['about', 'chapters'] as const).map((tab) => (
               <button
                 key={tab}
                 role="tab"
@@ -132,9 +132,6 @@ export default function NovelDetailPage() {
               >
                 {tab === 'about' && 'About'}
                 {tab === 'chapters' && `Chapters ${novel.chapters}`}
-                {tab === 'reviews' && `Reviews ${stats.reviews}`}
-                {tab === 'discussions' && `Discussions ${stats.comments}`}
-                {tab === 'more' && 'More Like This'}
               </button>
             ))}
           </div>
@@ -155,7 +152,7 @@ export default function NovelDetailPage() {
 
                 <div className={styles.latestChaptersBlock}>
                   <div className={styles.chaptersHeader}>
-                    <h3 className={styles.sectionTitle}>Latest Chapters</h3>
+                    <h3 className={styles.sectionTitle}>Latest 20 Chapters</h3>
                     <Link to={`/novel/${novel.slug}/chapters`} className={styles.viewAllLink}>View all</Link>
                   </div>
                   <div className={styles.chaptersList}>
@@ -182,6 +179,10 @@ export default function NovelDetailPage() {
 
             {activeTab === 'chapters' && (
               <div className={styles.chaptersTab}>
+                <div className={styles.chaptersHeader}>
+                  <h3 className={styles.sectionTitle}>Latest 20 Chapters</h3>
+                  <Link to={`/novel/${novel.slug}/chapters`} className={styles.viewAllLink}>View all</Link>
+                </div>
                 <div className={styles.chaptersList}>
                   {chapters.map((chapter) => (
                     <div key={chapter.id} className={styles.chapterRow}>
@@ -195,17 +196,10 @@ export default function NovelDetailPage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {activeTab === 'more' && (
-              <div className={styles.chaptersList}>
-                {related.map((item) => (
-                  <Link key={item.id} to={`/novel/${item.slug}`} className={styles.chapterRow}>
-                    <span className={styles.chapterTitle}>{item.title}</span>
-                    <span className={styles.chapterDate}>{item.rating || 'N/A'} rating</span>
-                  </Link>
-                ))}
+                <Link to={`/novel/${novel.slug}/chapters`} className={styles.viewAllChaptersBtn}>
+                  <span>View all {novel.chapters} chapters</span>
+                  <IconChevronDown size={14} />
+                </Link>
               </div>
             )}
           </div>
@@ -215,9 +209,22 @@ export default function NovelDetailPage() {
           <div className={styles.panel}>
             <h3 className={styles.panelTitle}>Reading Progress</h3>
             <div className={styles.progressWidget}>
-              <div className={styles.circularText}>
-                <span className={styles.percentNumber}>{novel.progress ?? 0}%</span>
-                <span className={styles.percentLabel}>Completed</span>
+              <div className={styles.circularProgressContainer}>
+                <svg className={styles.circularSvg} viewBox="0 0 36 36" aria-hidden="true">
+                  <path
+                    className={styles.circularBg}
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                  <path
+                    className={styles.circularFill}
+                    strokeDasharray={`${progress}, 100`}
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                </svg>
+                <div className={styles.circularText}>
+                  <span className={styles.percentNumber}>{progress}%</span>
+                  <span className={styles.percentLabel}>Completed</span>
+                </div>
               </div>
               <div className={styles.progressInfo}>
                 <span className={styles.progressLabelText}>You are reading</span>
@@ -225,7 +232,7 @@ export default function NovelDetailPage() {
               </div>
             </div>
             <div className={styles.linearBar}>
-              <div className={styles.linearFill} style={{ width: `${novel.progress ?? 0}%` }} />
+              <div className={styles.linearFill} style={{ width: `${progress}%` }} />
             </div>
             <Link to={`/reader/${novel.slug}/${continueChapter}`} className={styles.sidebarContinueBtn}>Continue Reading</Link>
           </div>

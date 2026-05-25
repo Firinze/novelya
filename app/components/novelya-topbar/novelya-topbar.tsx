@@ -121,7 +121,7 @@ export function NovelyaTopbar({ title, breadcrumb, user, unreadCount }: TopbarPr
       <div className={styles.center}>
         <button className={styles.searchBar} onClick={() => navigate('/explore')} aria-label="Search novels">
           <IconSearch size={16} className={styles.searchIcon} />
-          <span className={styles.searchPlaceholder}>Search novels, authors, genres...</span>
+          <span className={styles.searchPlaceholder}>Search novels, genres, tags...</span>
           <span className={styles.searchShortcut}>
             <IconCommand size={12} />
             K

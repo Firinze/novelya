@@ -2,6 +2,7 @@
 
 .DS_Store
 /node_modules/
+__pycache__/
 
 # React Router
 /.react-router/
@@ -14,5 +15,8 @@ clean_chapters.json
 clean_chapters.txt
 worker-dev.*.log
 app-dev-*.log
+novelbin_local_ingest_state.json
+novelbin_local_ingest_report.json
+novelbin_local_ingest_*.json
 
 .netlify

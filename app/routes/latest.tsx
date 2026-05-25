@@ -1,5 +1,5 @@
 import { Link, useLoaderData } from 'react-router';
-import { IconBell, IconBookmark, IconClock, IconStar } from '@tabler/icons-react';
+import { IconBookmark, IconClock, IconStar } from '@tabler/icons-react';
 import { getNovelsPageData } from '~/models/novelya.server';
 import styles from './latest.module.css';
 
@@ -47,11 +47,7 @@ export default function LatestPage() {
       </div>
 
       <aside className={styles.aside}>
-        <div className={styles.panel}>
-          <h3 className={styles.panelTitle}>Update Alerts</h3>
-          <p className={styles.panelText}>Follow novels from their detail page to receive chapter notifications.</p>
-          <Link to="/settings" className={styles.enableNotificationsBtn}><IconBell size={16} /> Notification settings</Link>
-        </div>
+        {/* Update alerts disabled until the notification module is fully wired. */}
         <div className={styles.panel}>
           <h3 className={styles.panelTitle}>Quick Picks</h3>
           {novels.slice(0, 5).map((novel) => (

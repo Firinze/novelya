@@ -2,19 +2,10 @@ import { useState } from 'react';
 import { Link, useLoaderData } from 'react-router';
 import {
   IconStar,
-  IconEye,
   IconBookmark,
   IconChevronRight,
-  IconChevronLeft,
   IconCheck,
   IconFlame,
-  IconBook,
-  IconClock,
-  IconBell,
-  IconSparkles,
-  IconArrowRight,
-  IconCrown,
-  IconBolt,
 } from '@tabler/icons-react';
 import styles from './home.module.css';
 import { getHomeData } from '~/models/novelya.server';
@@ -30,16 +21,6 @@ export async function loader({ request }: { request: Request }) {
 export default function HomePage() {
   const data = useLoaderData<typeof loader>();
   const [savedTrendingIds, setSavedTrendingIds] = useState<Set<string>>(new Set());
-  const [premiumEnabled, setPremiumEnabled] = useState(false);
-  const [streakDays, setStreakDays] = useState([
-    { day: 'M', checked: true },
-    { day: 'T', checked: true },
-    { day: 'W', checked: true },
-    { day: 'T', checked: true },
-    { day: 'F', checked: true },
-    { day: 'S', checked: true },
-    { day: 'S', checked: false },
-  ]);
 
   const continueReading = data.continueReading;
   const trendingToday = data.trendingToday.map((novel, index) => ({ ...novel, rank: index + 1 }));
@@ -50,6 +31,17 @@ export default function HomePage() {
   const popularWeekCovers = coverList(data.popularWeek);
   const recommendedCovers = coverList(data.recommended);
   const topFantasyCovers = coverList(data.topFantasy.length > 0 ? data.topFantasy : data.trendingToday);
+  const streakDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => ({
+    day,
+    checked: index < Math.min(data.stats.streakDays, 7),
+  }));
+  const completionPercent = data.stats.totalNovels > 0 ? Math.round((data.stats.completed / data.stats.totalNovels) * 100) : 0;
+  const activeDayIndex = (new Date().getDay() + 6) % 7;
+  const weeklyBars = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => ({
+    day,
+    height: index === activeDayIndex && data.stats.readTimeSeconds > 0 ? 80 : 8,
+    active: index === activeDayIndex,
+  }));
   const toggleSavedTrending = (id: string) =>
     setSavedTrendingIds((items) => {
       const next = new Set(items);
@@ -196,7 +188,7 @@ export default function HomePage() {
             <div className={styles.coversPanel}>
               <div className={styles.panelHeader}>
                 <span className={styles.panelTitle}>Completed Novels</span>
-                <Link to="/library" className={styles.panelLink}>
+                <Link to="/completed" className={styles.panelLink}>
                   View All
                 </Link>
               </div>
@@ -206,7 +198,7 @@ export default function HomePage() {
                     <img src={cover} alt="" className={styles.miniCover} />
                   </div>
                 ))}
-                <Link to="/library" className={styles.moreBadge}>
+                <Link to="/completed" className={styles.moreBadge}>
                   +{Math.max(0, data.completedNovels.length - completedNovelsCovers.length)}
                 </Link>
               </div>
@@ -219,7 +211,7 @@ export default function HomePage() {
             <div className={styles.coversPanel}>
               <div className={styles.panelHeader}>
                 <span className={styles.panelTitle}>Popular This Week</span>
-                <Link to="/explore" className={styles.panelLink}>
+                <Link to="/trending" className={styles.panelLink}>
                   View All
                 </Link>
               </div>
@@ -229,7 +221,7 @@ export default function HomePage() {
                     <img src={cover} alt="" className={styles.miniCover} />
                   </div>
                 ))}
-                <Link to="/explore" className={styles.moreBadge}>
+                <Link to="/trending" className={styles.moreBadge}>
                   +{Math.max(0, data.popularWeek.length - popularWeekCovers.length)}
                 </Link>
               </div>
@@ -300,21 +292,16 @@ export default function HomePage() {
             {/* Days row checkboxes */}
             <div className={styles.daysRow}>
               {streakDays.map((d, i) => (
-                  <button
+                  <div
                     key={i}
                     className={styles.dayCell}
-                    onClick={() =>
-                      setStreakDays((days) =>
-                        days.map((day, index) => index === i ? { ...day, checked: !day.checked } : day),
-                      )
-                    }
-                    aria-label={`Toggle reading day ${d.day}`}
+                    aria-label={`Reading day ${d.day}`}
                   >
                     <div className={`${styles.dayCircle} ${d.checked ? styles.dayChecked : ''}`}>
                       {d.checked && <IconCheck size={10} className={styles.checkTick} />}
                     </div>
                     <span className={styles.dayLetter}>{d.day}</span>
-                  </button>
+                  </div>
               ))}
             </div>
           </div>
@@ -331,12 +318,12 @@ export default function HomePage() {
                   />
                   <path
                     className={styles.progressRingFill}
-                    strokeDasharray="67, 100"
+                    strokeDasharray={`${completionPercent}, 100`}
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   />
                 </svg>
                 <div className={styles.progressWheelText}>
-                  {data.stats.totalNovels > 0 ? Math.round((data.stats.completed / data.stats.totalNovels) * 100) : 0}%
+                  {completionPercent}%
                 </div>
               </div>
 
@@ -349,68 +336,25 @@ export default function HomePage() {
 
             {/* Mini bar chart */}
             <div className={styles.barChart}>
-              {[30, 45, 60, 80, 50, 40, 20].map((h, i) => {
-                const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-                const isToday = i === 3; // Thursday active in Image 1
+              {weeklyBars.map((bar, i) => {
                 return (
                   <div key={i} className={styles.chartCol}>
                     <div className={styles.barWrap}>
                       <div
-                        className={`${styles.chartBar} ${isToday ? styles.barActive : ''}`}
-                        style={{ height: `${h}%` }}
+                        className={`${styles.chartBar} ${bar.active ? styles.barActive : ''}`}
+                        style={{ height: `${bar.height}%` }}
                       />
                     </div>
-                    <span className={`${styles.barLabel} ${isToday ? styles.barLabelActive : ''}`}>{days[i]}</span>
+                    <span className={`${styles.barLabel} ${bar.active ? styles.barLabelActive : ''}`}>{bar.day}</span>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Announcements */}
-          <div className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h3 className={styles.panelTitle}>Announcements</h3>
-              <span className={styles.annBadge}>2</span>
-            </div>
-            <div className={styles.annList}>
-              <div className={styles.annRow}>
-                <div className={styles.annIconBox} style={{ backgroundColor: 'rgba(124, 77, 255, 0.12)' }}>
-                  <IconBolt size={16} className={styles.purpleIcon} />
-                </div>
-                <div className={styles.annTextCol}>
-                  <span className={styles.annTitle}>New Event</span>
-                  <p className={styles.annDesc}>Double XP weekend is live! Read more to earn exclusive rewards.</p>
-                </div>
-                <IconChevronRight size={14} className={styles.annArrow} />
-              </div>
-              <div className={styles.annRow}>
-                <div className={styles.annIconBox} style={{ backgroundColor: 'rgba(255, 181, 71, 0.12)' }}>
-                  <IconStar size={16} className={styles.yellowIcon} />
-                </div>
-                <div className={styles.annTextCol}>
-                  <span className={styles.annTitle}>New Feature</span>
-                  <p className={styles.annDesc}>Custom reading themes are now available!</p>
-                </div>
-                <IconChevronRight size={14} className={styles.annArrow} />
-              </div>
-            </div>
-          </div>
+          {/* Announcements disabled until the notification/events module is wired to real data. */}
 
-          {/* Go Premium Upgrade banner */}
-          <div className={styles.premiumBanner}>
-            <div className={styles.premiumOverlay} />
-            <div className={styles.premiumContent}>
-              <h4 className={styles.premiumTitle}>Read without limits.</h4>
-              <span className={styles.premiumSub}>Go Premium</span>
-              <p className={styles.premiumDesc}>No ads, early access, and more!</p>
-              <button className={styles.upgradeBtn} onClick={() => setPremiumEnabled((value) => !value)} aria-pressed={premiumEnabled}>
-                <IconBolt size={14} /> {premiumEnabled ? 'Premium Active' : 'Upgrade Now'}
-              </button>
-            </div>
-            {/* Absolute decorative background element */}
-            <div className={styles.premiumGlowCircle} />
-          </div>
+          {/* Premium banner disabled until the paid/pro module exists. */}
         </aside>
       </div>
     </div>

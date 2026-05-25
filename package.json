@@ -8,6 +8,7 @@
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "db:migrate": "node scripts/migrate-database.mjs",
     "ingest:local": "node scripts/import-novels-data.mjs",
+    "ingest:python": "python scripts/ingest_complete_novelbin.py",
     "ingest:worker": "node scripts/run-novelbin-worker-sync.mjs",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc && npm run worker:typecheck",

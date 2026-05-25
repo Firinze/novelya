@@ -36,18 +36,52 @@ Deploy:
 pnpm run worker:deploy
 ```
 
-## First full ingestion
+## First full ingestion locally
 
-After the worker is deployed, run the first NovelBin sync in batches:
+For the initial full catalog import, prefer the local Python importer. It writes directly
+to Neon and is not limited by Cloudflare Worker subrequests:
+
+```bash
+python -m pip install -r scripts/requirements-ingest.txt
+pnpm run ingest:python -- --delay=0.05 --novel-workers=4 --chapter-workers=8 --chapter-log-every=10
+```
+
+With no `max-*` flag, this command walks every available latest page, every novel it
+finds, and every chapter index returned by NovelBin. It prints page, novel, and chapter
+progress, writes resume state to `novelbin_local_ingest_state.json`, and writes the full
+missing/error report to `novelbin_local_ingest_report.json`.
+
+Useful variants:
+
+```bash
+# Smoke test
+pnpm run ingest:python -- --max-pages=1 --max-novels=1 --max-chapters-per-novel=1
+
+# Resume after interruption
+pnpm run ingest:python -- --resume --delay=0.05 --novel-workers=4 --chapter-workers=8 --chapter-log-every=10
+
+# Resume and print one chapter log every 10 chapters instead of every chapter
+pnpm run ingest:python -- --resume --delay=0.05 --novel-workers=4 --chapter-workers=8 --chapter-log-every=10
+
+# Refresh metadata without re-fetching existing chapter text
+pnpm run ingest:python -- --delay=0.05 --novel-workers=4 --chapter-workers=8 --chapter-log-every=10
+
+# Force chapter text refresh
+pnpm run ingest:python -- --force-content --delay=0.05 --novel-workers=4 --chapter-workers=8 --chapter-log-every=10
+```
+
+The schema is idempotent, so re-running the command updates existing novels and chapters
+without creating duplicates.
+
+## Worker ingestion
+
+After the worker is deployed, it can also sync NovelBin in conservative batches:
 
 ```bash
 WORKER_INGEST_URL="https://<your-worker-domain>/ingest/novelbin" \
 INGEST_AUTH_TOKEN="<INGEST_AUTH_TOKEN>" \
 pnpm run ingest:worker -- --batch-pages=1 --novels=5 --chapters=1 --content=true
 ```
-
-The schema is idempotent, so re-running the command updates existing novels and chapters
-without creating duplicates.
 
 For a quick smoke test:
 

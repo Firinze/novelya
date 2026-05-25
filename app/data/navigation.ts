@@ -35,7 +35,7 @@ export const mainNav: NavigationItem[] = [
   { to: '/home', label: 'Home', icon: IconHome },
   { to: '/explore', label: 'Explore', icon: IconCompass },
   { to: '/library', label: 'Library', icon: IconBooks },
-  { to: '/notifications', label: 'Notifications', icon: IconBell, badge: 3 },
+  { to: '/notifications', label: 'Notifications', icon: IconBell },
   { to: '/profile', label: 'Profile', icon: IconUser },
 ];
 

@@ -295,17 +295,21 @@ export default function ReaderPage() {
               maxWidth: `${settings?.readerWidth ?? 760}px`,
             }}
           >
-            <span className={styles.chapterLabel}>Chapter {chapterNum}</span>
-            <h2 className={styles.chapterTitle}>{chapter.title}</h2>
+            <span className={styles.chapterLabel} style={{ color: currentTheme.text }}>Chapter {chapterNum}</span>
+            <h2 className={styles.chapterTitle} style={{ color: currentTheme.text }}>{chapter.title}</h2>
             <div
               className={styles.titleDivider}
               style={{ borderColor: 'rgba(124, 77, 255, 0.3)' }}
             />
-            {chapter.content.split('\n\n').filter(Boolean).map((paragraph, i) => (
-              <p key={i} className={styles.paragraph} style={{ color: currentTheme.text }}>
-                {paragraph}
-              </p>
-            ))}
+            {chapter.content
+            .replace(/([.!?])\s+([A-Z])/g, '$1\n\n$2')
+            .split('\n\n')
+            .filter(Boolean)
+            .map((paragraph, i) => (
+               <p key={i} className={styles.paragraph} style={{ color: currentTheme.text }}>
+                 {paragraph}
+               </p>
+             ))}
           </div>
 
           {/* Next arrow — only in focus mode */}

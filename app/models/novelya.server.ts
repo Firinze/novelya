@@ -72,6 +72,19 @@ export type ChapterView = {
   date: string;
 };
 
+type NovelQueryOptions = {
+  limit?: number;
+  offset?: number;
+  search?: string;
+  status?: 'ongoing' | 'completed' | 'hiatus';
+  genreSlug?: string;
+  chapterRange?: 'lt100' | '100-500' | '500plus';
+  ratingMin?: number;
+  year?: number;
+  language?: string;
+  order?: 'latest' | 'newest' | 'trending' | 'rating' | 'title' | 'chapters';
+};
+
 const usernamePrefixes = ['lord', 'shadow', 'novel', 'night', 'void', 'ember', 'azure', 'silver', 'storm', 'myth'];
 const usernameNouns = ['wolf', 'reader', 'sage', 'blade', 'rune', 'star', 'crown', 'scribe', 'dream', 'flame'];
 
@@ -365,24 +378,30 @@ async function mapNovelRows(rows: Array<{ novel: NovelRow; stats?: typeof novelS
   });
 }
 
-async function queryNovels(options: {
-  limit?: number;
-  search?: string;
-  status?: 'ongoing' | 'completed' | 'hiatus';
-  genreSlug?: string;
-  order?: 'latest' | 'newest' | 'trending' | 'rating' | 'title';
-} = {}): Promise<NovelView[]> {
+async function buildNovelConditions(options: NovelQueryOptions) {
   const db = getDb();
   const conditions = [];
 
   if (options.search) {
-    conditions.push(
-      or(
-        ilike(novels.title, `%${options.search}%`),
-        ilike(novels.authorName, `%${options.search}%`),
-        ilike(novels.description, `%${options.search}%`),
-      ),
-    );
+    const taxonomyRows = await db
+      .select({ novelId: novelGenres.novelId })
+      .from(novelGenres)
+      .innerJoin(genres, eq(novelGenres.genreId, genres.id))
+      .where(ilike(genres.name, `%${options.search}%`));
+    const tagNovelRows = await db
+      .select({ novelId: novelTags.novelId })
+      .from(novelTags)
+      .innerJoin(tags, eq(novelTags.tagId, tags.id))
+      .where(ilike(tags.name, `%${options.search}%`));
+    const taxonomyIds = [...new Set([...taxonomyRows, ...tagNovelRows].map((row) => row.novelId))];
+
+    const searchConditions = [
+      ilike(novels.title, `%${options.search}%`),
+      ilike(novels.authorName, `%${options.search}%`),
+      ilike(novels.description, `%${options.search}%`),
+    ];
+    if (taxonomyIds.length > 0) searchConditions.push(inArray(novels.id, taxonomyIds));
+    conditions.push(or(...searchConditions));
   }
 
   if (options.status) {
@@ -396,9 +415,50 @@ async function queryNovels(options: {
       .innerJoin(genres, eq(novelGenres.genreId, genres.id))
       .where(eq(genres.slug, options.genreSlug));
 
-    if (genreNovelRows.length === 0) return [];
+    if (genreNovelRows.length === 0) return null;
     conditions.push(inArray(novels.id, genreNovelRows.map((row) => row.novelId)));
   }
+
+  if (options.chapterRange === 'lt100') {
+    conditions.push(sql`${novels.chaptersCount} < 100`);
+  } else if (options.chapterRange === '100-500') {
+    conditions.push(sql`${novels.chaptersCount} >= 100 and ${novels.chaptersCount} <= 500`);
+  } else if (options.chapterRange === '500plus') {
+    conditions.push(sql`${novels.chaptersCount} >= 500`);
+  }
+
+  if (options.ratingMin !== undefined) {
+    conditions.push(sql`coalesce(${novels.rating}, 0) >= ${options.ratingMin}`);
+  }
+
+  if (options.year !== undefined) {
+    conditions.push(sql`extract(year from ${novels.firstSeenAt}) = ${options.year}`);
+  }
+
+  if (options.language) {
+    conditions.push(eq(novels.language, options.language));
+  }
+
+  return conditions;
+}
+
+async function countNovels(options: NovelQueryOptions = {}) {
+  const db = getDb();
+  const conditions = await buildNovelConditions(options);
+  if (!conditions) return 0;
+
+  const [row] = await db
+    .select({ value: count() })
+    .from(novels)
+    .where(conditions.length > 0 ? and(...conditions) : undefined);
+
+  return Number(row?.value ?? 0);
+}
+
+async function queryNovels(options: NovelQueryOptions = {}): Promise<NovelView[]> {
+  const db = getDb();
+  const conditions = await buildNovelConditions(options);
+  if (!conditions) return [];
 
   const orderBy =
     options.order === 'newest'
@@ -407,9 +467,11 @@ async function queryNovels(options: {
         ? desc(novelStats.trendingScore)
         : options.order === 'rating'
           ? desc(novelStats.averageRating)
-          : options.order === 'title'
-            ? asc(novels.title)
-            : desc(novels.lastSeenAt);
+          : options.order === 'chapters'
+            ? desc(novels.chaptersCount)
+            : options.order === 'title'
+              ? asc(novels.title)
+              : desc(novels.lastSeenAt);
 
   const rows = await db
     .select({ novel: novels, stats: novelStats })
@@ -417,20 +479,15 @@ async function queryNovels(options: {
     .leftJoin(novelStats, eq(novels.id, novelStats.novelId))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(orderBy)
-    .limit(options.limit ?? 24);
+    .limit(options.limit ?? 24)
+    .offset(options.offset ?? 0);
 
   return mapNovelRows(rows);
 }
 
 export async function getAppShellData(request: Request) {
   const user = await requireCurrentUser(request);
-  const db = getDb();
-  const [{ value: unreadCount }] = await db
-    .select({ value: count() })
-    .from(notifications)
-    .where(and(eq(notifications.userId, user.id), sql`${notifications.readAt} is null`));
-
-  return { user, unreadCount };
+  return { user, unreadCount: 0 };
 }
 
 export async function getHomeData(request: Request) {
@@ -464,12 +521,43 @@ export async function getHomeData(request: Request) {
   };
 }
 
-export async function getExploreData() {
+export async function getExploreData(options: NovelQueryOptions & { page?: number } = {}) {
+  const limit = Math.max(1, Math.min(96, options.limit ?? 48));
+  const page = Math.max(1, options.page ?? 1);
+  const offset = (page - 1) * limit;
+  const order = options.order ?? 'newest';
+  const queryOptions = { ...options, order, limit, offset };
+  const [allGenres, pageNovels, total, trending, latest, newest] = await Promise.all([
+    getGenres(),
+    queryNovels(queryOptions),
+    countNovels(queryOptions),
+    queryNovels({ order: 'trending', limit: 12 }),
+    queryNovels({ order: 'latest', limit: 12 }),
+    queryNovels({ order: 'newest', limit: 12 }),
+  ]);
+
   return {
-    genres: await getGenres(),
-    trending: await queryNovels({ order: 'trending', limit: 12 }),
-    latest: await queryNovels({ order: 'latest', limit: 12 }),
-    newest: await queryNovels({ order: 'newest', limit: 12 }),
+    genres: allGenres,
+    novels: pageNovels,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+    filters: {
+      search: options.search ?? '',
+      genreSlug: options.genreSlug ?? '',
+      status: options.status ?? '',
+      chapterRange: options.chapterRange ?? '',
+      ratingMin: options.ratingMin ?? 0,
+      year: options.year ?? 0,
+      language: options.language ?? '',
+      order,
+    },
+    trending,
+    latest,
+    newest,
   };
 }
 
@@ -477,12 +565,33 @@ export async function getNovelsPageData(options: {
   search?: string;
   genreSlug?: string;
   status?: 'ongoing' | 'completed' | 'hiatus';
-  order?: 'latest' | 'newest' | 'trending' | 'rating' | 'title';
+  chapterRange?: 'lt100' | '100-500' | '500plus';
+  ratingMin?: number;
+  year?: number;
+  language?: string;
+  order?: 'latest' | 'newest' | 'trending' | 'rating' | 'title' | 'chapters';
   limit?: number;
+  page?: number;
 }) {
+  const limit = Math.max(1, Math.min(96, options.limit ?? 48));
+  const page = Math.max(1, options.page ?? 1);
+  const offset = (page - 1) * limit;
+  const queryOptions = { ...options, limit, offset };
+  const [allGenres, pageNovels, total] = await Promise.all([
+    getGenres(),
+    queryNovels(queryOptions),
+    countNovels(queryOptions),
+  ]);
+
   return {
-    genres: await getGenres(),
-    novels: await queryNovels(options),
+    genres: allGenres,
+    novels: pageNovels,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
   };
 }
 
@@ -529,8 +638,14 @@ export async function getNovelDetailData(identifier: string, request: Request) {
     .select()
     .from(chapters)
     .where(eq(chapters.novelId, resolved.novel.id))
+    .orderBy(desc(chapters.number))
+    .limit(20);
+  const [firstChapter] = await db
+    .select()
+    .from(chapters)
+    .where(eq(chapters.novelId, resolved.novel.id))
     .orderBy(asc(chapters.number))
-    .limit(12);
+    .limit(1);
   const [libraryItem] = await db
     .select()
     .from(libraryItems)
@@ -542,7 +657,7 @@ export async function getNovelDetailData(identifier: string, request: Request) {
     novel: {
       ...novel,
       inLibrary: Boolean(libraryItem),
-      currentChapter: libraryItem?.currentChapterNumber ?? chapterRows[0]?.number ?? 1,
+      currentChapter: libraryItem?.currentChapterNumber ?? firstChapter?.number ?? 1,
       progress: libraryItem?.progressPercent ?? 0,
     },
     chapters: mapChapterRows(chapterRows),
@@ -642,14 +757,7 @@ export async function getReaderData(identifier: string, chapterIdentifier: strin
     chapter: mapChapterRows([selectedChapter])[0],
     previous: previous ? mapChapterRows([previous])[0] : null,
     next: next ? mapChapterRows([next])[0] : null,
-    unreadCount: Number(
-      (
-        await db
-          .select({ value: count() })
-          .from(notifications)
-          .where(and(eq(notifications.userId, user.id), sql`${notifications.readAt} is null`))
-      )[0]?.value ?? 0,
-    ),
+    unreadCount: 0,
     settings: await getSettings(user.id),
   };
 }

@@ -180,11 +180,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
   transition: transform var(--transition-base);
 }
 
 .novelCard:hover {
   transform: translateY(-4px);
+}
+
+.novelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-5);
 }
 
 /* List Card */
@@ -243,6 +251,19 @@
 }
 
 .novelCard:hover .cover {
+  transform: scale(1.04);
+}
+
+.coverImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--transition-base);
+  background: var(--color-bg-secondary);
+}
+
+.novelCard:hover .coverImg {
   transform: scale(1.04);
 }
 
@@ -317,6 +338,38 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--color-text-secondary);
+}
+
+.cardInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: var(--space-1);
+}
+
+.cardTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardMeta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.cardRating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-warning);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .genreTags {
@@ -440,6 +493,50 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.genreCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.genreChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--color-bg-secondary);
+}
+
+.genreChip:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.sideRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sideRow:last-child {
+  border-bottom: 0;
+}
+
+.sideRow:hover {
+  color: var(--color-primary);
 }
 
 .panelReset,

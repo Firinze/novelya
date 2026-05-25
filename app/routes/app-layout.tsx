@@ -2,7 +2,6 @@ import { Outlet, useLoaderData } from 'react-router';
 import { NovelyaSidebar } from '~/components/novelya-sidebar/novelya-sidebar';
 import { NovelyaTopbar } from '~/components/novelya-topbar/novelya-topbar';
 import { NovelyaBottomNav } from '~/components/novelya-bottom-nav/novelya-bottom-nav';
-import { NovelyaFooter } from '~/components/novelya-footer/novelya-footer';
 import { getAppShellData } from '~/models/novelya.server';
 import styles from './app-layout.module.css';
 
@@ -19,7 +18,6 @@ export default function AppLayout() {
       <NovelyaTopbar user={user} unreadCount={unreadCount} />
       <main className={styles.main}>
         <Outlet />
-        <NovelyaFooter />
       </main>
       <NovelyaBottomNav />
     </div>
