@@ -61,6 +61,9 @@ export default function ReaderPage() {
   const { user, novel, chapter, previous, next, settings, unreadCount } = useLoaderData<typeof loader>();
   const chapterNum = chapter.number;
   const savedTheme = themes.some((theme) => theme.id === settings?.readerTheme) ? String(settings?.readerTheme) : 'night';
+  const chapterTitle = chapter.title.trim().toLowerCase() === novel.title.trim().toLowerCase()
+    ? `Chapter ${chapterNum}`
+    : chapter.title;
 
   const [focusMode, setFocusMode] = useState(Boolean(settings?.focusMode));
   const [showSettings, setShowSettings] = useState(false);
@@ -79,6 +82,14 @@ export default function ReaderPage() {
   const autoScrollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastHeartbeatRef = useRef(Date.now());
   const progressRef = useRef(0);
+
+  useEffect(() => {
+    contentAreaRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    progressRef.current = 0;
+    setScrollProgress(0);
+    lastHeartbeatRef.current = Date.now();
+  }, [chapter.id]);
 
   // Hide settings on mobile by default
   useEffect(() => {
@@ -286,6 +297,7 @@ export default function ReaderPage() {
 
           {/* Text content */}
           <div
+            key={chapter.id}
             className={styles.content}
             style={{
               fontSize: `${fontSize}px`,
@@ -296,7 +308,7 @@ export default function ReaderPage() {
             }}
           >
             <span className={styles.chapterLabel} style={{ color: currentTheme.text }}>Chapter {chapterNum}</span>
-            <h2 className={styles.chapterTitle} style={{ color: currentTheme.text }}>{chapter.title}</h2>
+            <h2 className={styles.chapterTitle} style={{ color: currentTheme.text }}>{chapterTitle}</h2>
             <div
               className={styles.titleDivider}
               style={{ borderColor: 'rgba(124, 77, 255, 0.3)' }}

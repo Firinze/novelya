@@ -1,261 +1,319 @@
-import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link, redirect, useLoaderData } from 'react-router';
 import {
+  IconArrowRight,
   IconBook,
   IconBookmark,
-  IconBolt,
-  IconUsers,
-  IconMoon,
-  IconSun,
   IconChevronRight,
-  IconArrowRight,
-  IconStar,
-  IconDotsVertical,
+  IconDeviceMobile,
+  IconMoon,
+  IconSearch,
   IconSparkles,
-  IconFlame,
+  IconStar,
+  IconSun,
 } from '@tabler/icons-react';
 import { useColorScheme } from '@dazl/color-scheme/react';
-import { getExploreData } from '~/models/novelya.server';
-import { getOptionalCurrentUser } from '~/models/novelya.server';
+import { getLandingData, getOptionalCurrentUser } from '~/models/novelya.server';
 import styles from './landing.module.css';
 
 export function meta() {
-  return [{ title: 'Novelya — Read Without Limits. Imagine Beyond.' }];
+  return [{ title: 'Novelya - Discover Stories Worth Reading' }];
 }
-
-const features = [
-  {
-    icon: IconBook,
-    title: 'Immersive Reading',
-    desc: 'Enjoy a clean, distraction-free experience with customizable reading settings.',
-  },
-  {
-    icon: IconBookmark,
-    title: 'Your Library, Your Way',
-    desc: 'Organize your novels, track progress, and never lose your place again.',
-  },
-  {
-    icon: IconBolt,
-    title: 'Instant Updates',
-    desc: 'Get notified instantly about new chapters and never miss an update.',
-  },
-  {
-    icon: IconUsers,
-    title: 'Community First',
-    desc: 'Connect with readers, share recommendations, and discuss your favorite stories.',
-  },
-];
-
-const navLinks: { label: string; href: string }[] = [];
-
-const footerLinks: Record<string, string[]> = {};
 
 export async function loader({ request }: { request: Request }) {
   if (await getOptionalCurrentUser(request)) {
     throw redirect('/home');
   }
 
-  return getExploreData();
+  return getLandingData();
 }
+
+function formatStat(value: number) {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M+`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K+`;
+  return `${value}+`;
+}
+
+function uniqueNovels<T extends { id: string }>(items: T[]) {
+  return items.filter((item, index, list) => list.findIndex((current) => current.id === item.id) === index);
+}
+
+const categoryColors = [
+  'rgba(96, 165, 250, .9)',
+  'rgba(34, 197, 94, .7)',
+  'rgba(99, 102, 241, .8)',
+  'rgba(236, 72, 153, .7)',
+  'rgba(249, 115, 22, .8)',
+  'rgba(14, 165, 233, .9)',
+  'rgba(245, 158, 11, .65)',
+  'rgba(168, 85, 247, .75)',
+];
+
+const featureCards = [
+  {
+    icon: IconBook,
+    title: 'Comfortable Reader',
+    desc: 'Adjust font, spacing, theme, width and focus mode for long reading sessions.',
+  },
+  {
+    icon: IconBookmark,
+    title: 'Synced Library',
+    desc: 'Keep reading, planned, favorites and completed novels in one clean place.',
+  },
+  {
+    icon: IconSearch,
+    title: 'Fast Discovery',
+    desc: 'Search by novel, genre, tag and chapter count with real imported metadata.',
+  },
+  {
+    icon: IconDeviceMobile,
+    title: 'Built for Every Screen',
+    desc: 'Move between desktop, tablet and mobile without losing your place.',
+  },
+  {
+    icon: IconSparkles,
+    title: 'Fresh Updates',
+    desc: 'The catalog is prepared for recurring source updates and new chapters.',
+  },
+  {
+    icon: IconStar,
+    title: 'Real Covers',
+    desc: 'Novel cards use the actual imported covers whenever the source provides them.',
+  },
+];
 
 export default function LandingPage() {
   const data = useLoaderData<typeof loader>();
   const { resolvedScheme, setColorScheme } = useColorScheme();
-  const [savedNovelIds, setSavedNovelIds] = useState<Set<string>>(new Set());
-  const [featuredOffset, setFeaturedOffset] = useState(0);
   const isDark = resolvedScheme === 'dark';
-  const baseTrendingNovels = data.trending.slice(0, 6);
-  const trendingNovels = [
-    ...baseTrendingNovels.slice(featuredOffset),
-    ...baseTrendingNovels.slice(0, featuredOffset),
+  const heroNovels = uniqueNovels([...data.trending, ...data.latest, ...data.newest]).slice(0, 3);
+  const spotlight = heroNovels[0] ?? data.latest[0] ?? data.newest[0];
+  const miniNovels = uniqueNovels([...data.trending.slice(1), ...data.latest, ...data.newest]).slice(0, 6);
+  const categories = [...data.genres].sort((a, b) => b.count - a.count).slice(0, 8);
+  const rankingGroups = [
+    { title: 'Trending', novels: data.trending.slice(0, 4), href: '/trending' },
+    { title: 'Latest', novels: data.latest.slice(0, 4), href: '/latest' },
+    { title: 'New', novels: data.newest.slice(0, 4), href: '/newly-added' },
+    { title: 'Completed', novels: data.completed.slice(0, 4), href: '/completed' },
   ];
   const stats = [
-    { icon: IconBook, value: `${data.latest.length}+`, label: 'Novels' },
-    { icon: IconUsers, value: 'Live', label: 'Readers' },
-    { icon: IconBookmark, value: `${data.latest.reduce((sum, novel) => sum + novel.chapters, 0)}+`, label: 'Chapters' },
-    { icon: IconStar, value: `${data.genres.length}+`, label: 'Genres' },
+    { value: formatStat(data.stats.chapters), label: 'Chapters indexed' },
+    { value: formatStat(data.stats.readers), label: 'Readers' },
+    { value: formatStat(data.stats.novels), label: 'Novels' },
+    { value: formatStat(data.stats.genres), label: 'Genres' },
   ];
 
   return (
     <div className={styles.page}>
-      {/* Navbar */}
-      <header className={styles.navbar}>
-        <div className={styles.navInner}>
-          <Link to="/" className={styles.navLogoLink}>
-            <img
-              src={isDark ? '/logo_sombre.png' : '/logo_jour.png'}
-              alt="Novelya"
-              className={styles.navLogo}
-            />
-          </Link>
-          <nav className={styles.navLinks}>
-            {navLinks.map((l) => (
-              <Link key={l.label} to={l.href} className={styles.navLink}>{l.label}</Link>
-            ))}
+      <header className={styles.header}>
+        <div className={styles.container}>
+          <nav className={styles.nav} aria-label="Main navigation">
+            <Link to="/" className={styles.logoLink} aria-label="Novelya">
+              <img src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} alt="Novelya" className={styles.logoImg} />
+            </Link>
+            <div className={styles.navActions}>
+              <button
+                className={styles.themeToggle}
+                onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
+                aria-label="Toggle theme"
+              >
+                <span>{isDark ? <IconSun size={13} /> : <IconMoon size={13} />}</span>
+              </button>
+              <Link className={`${styles.btn} ${styles.btnGhost}`} to="/login">Log in</Link>
+              <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/register">Sign up</Link>
+            </div>
           </nav>
-          <div className={styles.navActions}>
-            <button
-              className={styles.themeBtn}
-              onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
-              aria-label="Toggle theme"
-            >
-              {isDark ? <IconSun size={18} /> : <IconMoon size={18} />}
-            </button>
-            <Link to="/login" className={styles.navLogin}>Log in</Link>
-            <Link to="/register" className={styles.navSignup}>Sign up</Link>
-          </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className={styles.hero}>
-        <div className={styles.heroBgImg} />
-        <div className={styles.heroOverlay} />
-        <div className={styles.heroLeft}>
-          <h1 className={styles.heroTitle}>
-            Read Without<br />Limits.
-          </h1>
-          <h2 className={styles.heroAccent}>
-            Imagine Beyond.<span className={styles.sparkleWrap}><IconSparkles className={styles.sparkleIcon} size={24} /></span>
-          </h2>
-          <p className={styles.heroSub}>
-            Novelya is your premium destination for immersive webnovels and stories.
-            Discover new worlds, follow your favorites, and never lose your place.
-          </p>
-          <div className={styles.heroCtas}>
-            <Link to="/register" className={styles.ctaPrimary}>
-              <IconBook size={18} />
-              Start Reading
-            </Link>
-            <Link to="/explore" className={styles.ctaSecondary}>
-              Explore Novels
-            </Link>
+      <main>
+        <section className={styles.hero}>
+          <div className={styles.heroBackdrop} aria-hidden="true">
+            {heroNovels.map((novel, index) => (
+              <img
+                key={novel.id}
+                src={novel.cover || '/hero-character.jpg'}
+                alt=""
+                className={`${styles.backdropCover} ${styles[`backdropCover${index + 1}`]}`}
+              />
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className={styles.statsBar}>
-        <div className={styles.statsInner}>
-          {stats.map(({ icon: Icon, value, label }) => (
-            <div key={label} className={styles.statItem}>
-              <Icon size={20} className={styles.statIcon} />
-              <span className={styles.statValue}>{value}</span>
-              <span className={styles.statLabel}>{label}</span>
+          <div className={`${styles.container} ${styles.heroInner}`}>
+            <div className={styles.heroContent}>
+              <div className={styles.eyebrow}>Smart Webnovel Reading</div>
+              <h1 className={styles.heroTitle}>
+                Novelya <span>Stories Worth Obsessing Over</span>
+              </h1>
+              <p className={styles.heroText}>
+                Discover fantasy, cultivation, system, romance and action novels through a fast reading platform built around real covers, clean tracking and comfortable chapters.
+              </p>
+              <div className={styles.heroActions}>
+                <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/register">
+                  Start Reading <IconArrowRight size={16} />
+                </Link>
+                <Link className={`${styles.btn} ${styles.btnGhost}`} to="/explore">Explore Library</Link>
+              </div>
+              <div className={styles.stats}>
+                {stats.map((stat) => (
+                  <div key={stat.label} className={styles.stat}>
+                    <strong>{stat.value}</strong>
+                    <span>{stat.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Trending This Week */}
-      <section className={styles.trendingSection}>
-        <div className={styles.sectionInner}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionHeadLeft}>
-              <IconFlame size={20} className={styles.sectionIcon} />
-              <h2 className={styles.sectionTitle}>Trending This Week</h2>
-            </div>
-            <Link to="/trending" className={styles.viewAll}>
-              View all <IconChevronRight size={14} />
-            </Link>
           </div>
-          <div className={styles.trendingWrapper}>
-            <div className={styles.trendingGrid}>
-              {trendingNovels.map((n, idx) => (
-                <Link to={`/novel/${n.slug}`} key={n.id} className={styles.trendingCard}>
-                  <div className={styles.trendingImgWrap}>
-                    <img src={n.cover} alt={n.title} className={styles.trendingCover} />
-                    <div className={styles.trendingRankBadge}>{idx + 1}</div>
-                    <button
-                      className={styles.cardMenuBtn}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSavedNovelIds((items) => {
-                          const next = new Set(items);
-                          next.has(n.id) ? next.delete(n.id) : next.add(n.id);
-                          return next;
-                        });
-                      }}
-                      aria-label="More actions"
-                      aria-pressed={savedNovelIds.has(n.id)}
-                    >
-                      {savedNovelIds.has(n.id) ? <IconBookmark size={16} fill="currentColor" /> : <IconDotsVertical size={16} />}
-                    </button>
-                    <div className={styles.trendingOverlay}>
-                      <span className={styles.trendingGenre}>{n.genre}</span>
-                    </div>
-                  </div>
-                  <p className={styles.trendingTitle}>{n.title}</p>
-                  <div className={styles.trendingMeta}>
-                    <span className={styles.trendingCh}>Ch. {n.chapters}</span>
-                    <span className={styles.trendingRating}>
-                      <IconStar size={11} fill="currentColor" />
-                      {n.rating}
-                    </span>
-                  </div>
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.container}>
+            <div className={styles.sectionHead}>
+              <h2>Browse by Category</h2>
+              <Link to="/explore">View all <IconChevronRight size={14} /></Link>
+            </div>
+            <div className={styles.categoryGrid}>
+              {categories.map((genre, index) => (
+                <Link
+                  key={genre.slug}
+                  to={`/category/${genre.slug}`}
+                  className={styles.categoryCard}
+                  style={{ '--accent': categoryColors[index % categoryColors.length] } as CSSProperties}
+                >
+                  <strong>{genre.name}</strong>
+                  <span>{genre.count} novels</span>
                 </Link>
               ))}
             </div>
-            <button className={styles.slideNextBtn} onClick={() => setFeaturedOffset((value) => (value + 1) % trendingNovels.length)} aria-label="Next">
-              <IconChevronRight size={20} />
-            </button>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Why Novelya */}
-      <section className={styles.whySection} id="features">
-        <div className={styles.sectionInner}>
-          <p className={styles.whyEyebrow}>WHY NOVELYA?</p>
-          <h2 className={styles.whyTitle}>Designed for Readers. Built for Stories.</h2>
-          <div className={styles.whyDivider}>
-            <div className={styles.whyLine} />
-            <div className={styles.whyDividerGem} />
-            <div className={styles.whyLine} />
-          </div>
-          <div className={styles.featuresGrid}>
-            {features.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className={styles.featureCard}>
-                <div className={styles.featureIcon}>
-                  <Icon size={28} />
-                </div>
-                <h3 className={styles.featureTitle}>{title}</h3>
-                <p className={styles.featureDesc}>{desc}</p>
+        {spotlight && (
+          <section className={styles.section}>
+            <div className={styles.container}>
+              <div className={styles.sectionHead}>
+                <h2>Trending Now</h2>
+                <Link to="/trending">View all <IconChevronRight size={14} /></Link>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Banner */}
-      <section className={styles.ctaBanner}>
-        <div className={styles.ctaBannerInner}>
-          <div className={styles.ctaBannerLeft}>
-            <div className={styles.ctaBannerIconWrap}>
-              <IconSparkles size={24} />
+              <div className={styles.trendingLayout}>
+                <Link to={`/novel/${spotlight.slug}`} className={styles.spotlight}>
+                  <img src={spotlight.cover || '/hero-character.jpg'} alt={spotlight.title} className={styles.spotlightCover} />
+                  <div className={styles.spotlightInfo}>
+                    <h3>{spotlight.title}</h3>
+                    <div className={styles.tags}>
+                      {spotlight.genres.slice(0, 3).map((genre) => <span key={genre}>{genre}</span>)}
+                    </div>
+                    <strong><IconStar size={14} fill="currentColor" /> {spotlight.rating || 'N/A'} · {spotlight.chapters} chapters</strong>
+                    <p>{spotlight.synopsis}</p>
+                    <span className={`${styles.btn} ${styles.btnPrimary}`}>Read Now</span>
+                  </div>
+                </Link>
+                <div className={styles.novelGrid}>
+                  {miniNovels.map((novel) => (
+                    <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.novelMini}>
+                      <img src={novel.cover || '/hero-character.jpg'} alt={novel.title} />
+                      <div>
+                        <b>{novel.title}</b>
+                        <span><IconStar size={12} fill="currentColor" /> {novel.rating || 'N/A'}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
+          </section>
+        )}
+
+        <section className={styles.section}>
+          <div className={styles.container}>
+            <div className={styles.sectionHead}>
+              <h2>Rankings</h2>
+              <Link to="/trending">View all <IconChevronRight size={14} /></Link>
+            </div>
+            <div className={styles.rankings}>
+              {rankingGroups.map((group) => (
+                <Link key={group.title} to={group.href} className={styles.rankCard}>
+                  <h3>{group.title}</h3>
+                  {group.novels.map((novel, index) => (
+                    <div key={novel.id} className={styles.rankItem}>
+                      <em>{String(index + 1).padStart(2, '0')}</em>
+                      <img src={novel.cover || '/hero-character.jpg'} alt="" />
+                      <div>
+                        <b>{novel.title}</b>
+                        <small><IconStar size={11} fill="currentColor" /> {novel.rating || 'N/A'}</small>
+                      </div>
+                    </div>
+                  ))}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.aiSection}>
+          <div className={styles.container}>
+            <div className={styles.aiPanel}>
+              <div>
+                <div className={styles.eyebrow}>Personalized Discovery</div>
+                <h2>Find the next novel that fits your taste</h2>
+                <p>
+                  Novelya organizes genres, rankings and recent updates so readers can move from discovery to chapter one without friction.
+                </p>
+              </div>
+              <div className={styles.mockup}>
+                <strong>For You</strong>
+                <div className={styles.mockRow}>
+                  {uniqueNovels([...data.trending, ...data.newest]).slice(0, 5).map((novel) => (
+                    <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.mockBook}>
+                      <img src={novel.cover || '/hero-character.jpg'} alt={novel.title} />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <div className={styles.container}>
+            <div className={styles.sectionHead}>
+              <h2>The Reading Experience</h2>
+            </div>
+            <div className={styles.features}>
+              {featureCards.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className={styles.featureCard}>
+                  <div className={styles.icon}><Icon size={20} /></div>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <div className={styles.container}>
+          <div className={styles.cta}>
             <div>
-              <h2 className={styles.ctaBannerTitle}>Ready to Begin Your Journey?</h2>
-              <p className={styles.ctaBannerSub}>Join millions of readers and explore endless stories.</p>
+              <h2>Start Your Next Obsession</h2>
+              <p>Create an account, build your library and continue reading across your Novelya pages.</p>
             </div>
+            <Link className={styles.ctaBtn} to="/register">Create Free Account</Link>
           </div>
-          <Link to="/register" className={styles.ctaBannerBtn}>
-            Start Reading Now <IconArrowRight size={18} />
-          </Link>
         </div>
-      </section>
+      </main>
 
-      {/* Footer */}
       <footer className={styles.footer}>
-        <div className={styles.footerInner}>
-          <div className={styles.footerCentered}>
-            <img src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} alt="Novelya" className={styles.footerLogo} />
-            <p className={styles.footerBrandDesc}>
-              Your premium destination for webnovels and immersive stories.
-            </p>
-            <p className={styles.footerCopyright}>© 2025 Novelya. All rights reserved.</p>
+        <div className={styles.container}>
+          <div className={styles.footerGrid}>
+            <div>
+              <img src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} alt="Novelya" className={styles.footerLogo} />
+              <p>Discover, read and track webnovels with real imported metadata.</p>
+            </div>
+            <div><h4>Discover</h4><Link to="/trending">Trending</Link><Link to="/latest">Latest Updates</Link><Link to="/newly-added">Newly Added</Link></div>
+            <div><h4>Library</h4><Link to="/login">Log in</Link><Link to="/register">Create Account</Link><Link to="/explore">Explore</Link></div>
+            <div><h4>Genres</h4>{categories.slice(0, 3).map((genre) => <Link key={genre.slug} to={`/category/${genre.slug}`}>{genre.name}</Link>)}</div>
+            <div><h4>Novelya</h4><Link to="/login">Reader</Link><Link to="/register">Start Reading</Link><Link to="/explore">Catalog</Link></div>
           </div>
+          <div className={styles.copyright}>© 2026 Novelya. All rights reserved.</div>
         </div>
       </footer>
     </div>

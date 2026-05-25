@@ -687,6 +687,10 @@
   padding: 8px 16px;
   border-radius: var(--radius-md);
   text-align: center;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
 }
 
 .listStartBtn {

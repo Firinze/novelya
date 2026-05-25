@@ -474,7 +474,7 @@ class NovelBinClient:
     def scrape_chapter_content(self, chapter: Chapter) -> Chapter:
         html = self.get_html(chapter.url)
         soup = BeautifulSoup(html, "html.parser")
-        title_el = soup.select_one("h1, .chr-title, .chapter-title")
+        title_el = soup.select_one(".chr-title, .chapter-title, h1.chr-title")
         title = clean_text(title_el) or chapter.title
         content = self.clean_chapter_content(html)
 

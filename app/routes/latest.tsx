@@ -1,63 +1,43 @@
-import { Link, useLoaderData } from 'react-router';
-import { IconBookmark, IconClock, IconStar } from '@tabler/icons-react';
+import { useLoaderData } from 'react-router';
+import { DiscoverNovelBrowser } from '~/components/discover-novel-browser/discover-novel-browser';
+import { parsePage, sortToOrder } from '~/lib/novel-listing';
 import { getNovelsPageData } from '~/models/novelya.server';
-import styles from './latest.module.css';
 
 export function meta() {
-  return [{ title: 'Latest Updates — Novelya' }];
+  return [{ title: 'Latest Updates - Novelya' }];
 }
 
-export async function loader() {
-  return getNovelsPageData({ order: 'latest', limit: 72 });
+export async function loader({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const search = url.searchParams.get('q') ?? '';
+  const order = sortToOrder(url.searchParams.get('sort'), 'latest');
+
+  return {
+    ...(await getNovelsPageData({
+      search,
+      order,
+      page: parsePage(url.searchParams.get('page')),
+      limit: 20,
+    })),
+    filters: { search, order },
+  };
 }
 
 export default function LatestPage() {
-  const { novels } = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
 
   return (
-    <div className={styles.page}>
-      <div className={styles.main}>
-        <div className={styles.header}>
-          <h1 className={styles.pageTitle}>Latest Updates</h1>
-          <p className={styles.pageSub}>Fresh chapters and updated novels from the database.</p>
-        </div>
-
-        <div className={styles.updatesList}>
-          {novels.map((novel) => (
-            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.updateRow}>
-              {novel.cover && <img src={novel.cover} alt={novel.title} className={styles.updateCover} loading="lazy" />}
-              <div className={styles.updateInfo}>
-                <div className={styles.updateTitleRow}>
-                  <span className={styles.updateTitle}>{novel.title}</span>
-                  {novel.isNew && <span className={styles.newBadge}>NEW</span>}
-                </div>
-                <p className={styles.updateMeta}>by {novel.author}</p>
-                <div className={styles.updateTags}>
-                  {novel.genres.slice(0, 4).map((genre) => <span key={genre} className={styles.tag}>{genre}</span>)}
-                </div>
-              </div>
-              <div className={styles.updateStats}>
-                <span><IconClock size={13} /> {novel.lastUpdate}</span>
-                <span><IconStar size={13} fill="currentColor" /> {novel.rating || 'N/A'}</span>
-                <span>Ch. {novel.chapters}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <aside className={styles.aside}>
-        {/* Update alerts disabled until the notification module is fully wired. */}
-        <div className={styles.panel}>
-          <h3 className={styles.panelTitle}>Quick Picks</h3>
-          {novels.slice(0, 5).map((novel) => (
-            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.miniNovelRow}>
-              <IconBookmark size={14} />
-              <span>{novel.title}</span>
-            </Link>
-          ))}
-        </div>
-      </aside>
-    </div>
+    <DiscoverNovelBrowser
+      title="Latest Updates"
+      subtitle="Fresh chapters and updated novels from the database."
+      routePath="/latest"
+      searchPlaceholder="Search latest updates, genres, tags..."
+      defaultOrder="latest"
+      search={data.filters.search}
+      order={data.filters.order}
+      novels={data.novels}
+      genres={data.genres}
+      pagination={data.pagination}
+    />
   );
 }

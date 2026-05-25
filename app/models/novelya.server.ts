@@ -521,6 +521,38 @@ export async function getHomeData(request: Request) {
   };
 }
 
+export async function getLandingData() {
+  const db = getDb();
+  const [[totals], [readerTotal], allGenres, trending, latest, newest, completed] = await Promise.all([
+    db
+      .select({
+        novels: count(),
+        chapters: sql<number>`coalesce(sum(${novels.chaptersCount}), 0)::int`,
+      })
+      .from(novels),
+    db.select({ value: count() }).from(users),
+    getGenres(),
+    queryNovels({ order: 'trending', limit: 12 }),
+    queryNovels({ order: 'latest', limit: 12 }),
+    queryNovels({ order: 'newest', limit: 12 }),
+    queryNovels({ status: 'completed', order: 'rating', limit: 12 }),
+  ]);
+
+  return {
+    genres: allGenres,
+    trending,
+    latest,
+    newest,
+    completed,
+    stats: {
+      novels: Number(totals?.novels ?? 0),
+      chapters: Number(totals?.chapters ?? 0),
+      readers: Number(readerTotal?.value ?? 0),
+      genres: allGenres.length,
+    },
+  };
+}
+
 export async function getExploreData(options: NovelQueryOptions & { page?: number } = {}) {
   const limit = Math.max(1, Math.min(96, options.limit ?? 48));
   const page = Math.max(1, options.page ?? 1);

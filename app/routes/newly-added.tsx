@@ -1,63 +1,43 @@
-import { Link, useLoaderData } from 'react-router';
-import { IconBookmark, IconSparkles, IconStar } from '@tabler/icons-react';
+import { useLoaderData } from 'react-router';
+import { DiscoverNovelBrowser } from '~/components/discover-novel-browser/discover-novel-browser';
+import { parsePage, sortToOrder } from '~/lib/novel-listing';
 import { getNovelsPageData } from '~/models/novelya.server';
-import styles from './newly-added.module.css';
 
 export function meta() {
-  return [{ title: 'Newly Added — Novelya' }];
+  return [{ title: 'Newly Added - Novelya' }];
 }
 
-export async function loader() {
-  return getNovelsPageData({ order: 'newest', limit: 72 });
+export async function loader({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const search = url.searchParams.get('q') ?? '';
+  const order = sortToOrder(url.searchParams.get('sort'), 'newest');
+
+  return {
+    ...(await getNovelsPageData({
+      search,
+      order,
+      page: parsePage(url.searchParams.get('page')),
+      limit: 20,
+    })),
+    filters: { search, order },
+  };
 }
 
 export default function NewlyAddedPage() {
-  const { novels } = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
 
   return (
-    <div className={styles.page}>
-      <div className={styles.main}>
-        <div className={styles.header}>
-          <h1 className={styles.pageTitle}>Newly Added</h1>
-          <p className={styles.pageSub}>{novels.length} novels recently discovered by the scraper.</p>
-        </div>
-
-        <div className={styles.novelGrid}>
-          {novels.map((novel) => (
-            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.novelCard}>
-              <div className={styles.coverWrap}>
-                {novel.cover && <img src={novel.cover} alt={novel.title} className={styles.coverImg} loading="lazy" />}
-                {novel.isNew && <span className={styles.newBadge}>NEW</span>}
-              </div>
-              <div className={styles.cardInfo}>
-                <span className={styles.cardTitle}>{novel.title}</span>
-                <span className={styles.cardMeta}>Ch. {novel.chapters} · {novel.status}</span>
-                <span className={styles.cardRating}><IconStar size={12} fill="currentColor" /> {novel.rating || 'N/A'}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <aside className={styles.aside}>
-        <div className={styles.panel}>
-          <h3 className={styles.panelTitle}><IconSparkles size={16} /> Fresh Genres</h3>
-          <div className={styles.genreCloud}>
-            {[...new Set(novels.flatMap((novel) => novel.genres))].slice(0, 12).map((genre) => (
-              <Link key={genre} to={`/category/${genre.toLowerCase().replace(/\s+/g, '-')}`} className={styles.genreChip}>{genre}</Link>
-            ))}
-          </div>
-        </div>
-        <div className={styles.panel}>
-          <h3 className={styles.panelTitle}>Save For Later</h3>
-          {novels.slice(0, 5).map((novel) => (
-            <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.sideRow}>
-              <IconBookmark size={14} />
-              <span>{novel.title}</span>
-            </Link>
-          ))}
-        </div>
-      </aside>
-    </div>
+    <DiscoverNovelBrowser
+      title="Newly Added"
+      subtitle={`${data.pagination.total} novels recently discovered by the scraper.`}
+      routePath="/newly-added"
+      searchPlaceholder="Search newly added novels, genres, tags..."
+      defaultOrder="newest"
+      search={data.filters.search}
+      order={data.filters.order}
+      novels={data.novels}
+      genres={data.genres}
+      pagination={data.pagination}
+    />
   );
 }
