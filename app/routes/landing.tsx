@@ -38,15 +38,10 @@ function uniqueNovels<T extends { id: string }>(items: T[]) {
   return items.filter((item, index, list) => list.findIndex((current) => current.id === item.id) === index);
 }
 
+// Utiliser seulement 2 couleurs principales
 const categoryColors = [
-  'rgba(96, 165, 250, .9)',
-  'rgba(34, 197, 94, .7)',
-  'rgba(99, 102, 241, .8)',
-  'rgba(236, 72, 153, .7)',
-  'rgba(249, 115, 22, .8)',
-  'rgba(14, 165, 233, .9)',
-  'rgba(245, 158, 11, .65)',
-  'rgba(168, 85, 247, .75)',
+  'rgba(124, 77, 255, .85)',  // Violet principal
+  'rgba(59, 130, 246, .85)',  // Bleu secondaire
 ];
 
 const featureCards = [
@@ -90,6 +85,7 @@ export default function LandingPage() {
   const spotlight = heroNovels[0] ?? data.latest[0] ?? data.newest[0];
   const miniNovels = uniqueNovels([...data.trending.slice(1), ...data.latest, ...data.newest]).slice(0, 6);
   const categories = [...data.genres].sort((a, b) => b.count - a.count).slice(0, 8);
+  const allNovels = uniqueNovels([...data.trending, ...data.latest, ...data.newest]);
   const rankingGroups = [
     { title: 'Trending', novels: data.trending.slice(0, 4), href: '/trending' },
     { title: 'Latest', novels: data.latest.slice(0, 4), href: '/latest' },
@@ -172,17 +168,27 @@ export default function LandingPage() {
               <Link to="/explore">View all <IconChevronRight size={14} /></Link>
             </div>
             <div className={styles.categoryGrid}>
-              {categories.map((genre, index) => (
-                <Link
-                  key={genre.slug}
-                  to={`/category/${genre.slug}`}
-                  className={styles.categoryCard}
-                  style={{ '--accent': categoryColors[index % categoryColors.length] } as CSSProperties}
-                >
-                  <strong>{genre.name}</strong>
-                  <span>{genre.count} novels</span>
-                </Link>
-              ))}
+              {categories.map((genre, index) => {
+                // Trouver un roman de ce genre pour utiliser son cover
+                const genreNovel = allNovels.find(
+                  novel => novel.genres.some(g => g.toLowerCase() === genre.name.toLowerCase())
+                );
+                
+                return (
+                  <Link
+                    key={genre.slug}
+                    to={`/category/${genre.slug}`}
+                    className={styles.categoryCard}
+                    style={{ 
+                      '--accent': categoryColors[index % categoryColors.length],
+                      backgroundImage: genreNovel ? `url(${genreNovel.cover})` : 'none'
+                    } as CSSProperties}
+                  >
+                    <strong>{genre.name}</strong>
+                    <span>{genre.count} novels</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -303,15 +309,13 @@ export default function LandingPage() {
 
       <footer className={styles.footer}>
         <div className={styles.container}>
-          <div className={styles.footerGrid}>
-            <div>
-              <img src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} alt="Novelya" className={styles.footerLogo} />
-              <p>Discover, read and track webnovels with real imported metadata.</p>
-            </div>
-            <div><h4>Discover</h4><Link to="/trending">Trending</Link><Link to="/latest">Latest Updates</Link><Link to="/newly-added">Newly Added</Link></div>
-            <div><h4>Library</h4><Link to="/login">Log in</Link><Link to="/register">Create Account</Link><Link to="/explore">Explore</Link></div>
-            <div><h4>Genres</h4>{categories.slice(0, 3).map((genre) => <Link key={genre.slug} to={`/category/${genre.slug}`}>{genre.name}</Link>)}</div>
-            <div><h4>Novelya</h4><Link to="/login">Reader</Link><Link to="/register">Start Reading</Link><Link to="/explore">Catalog</Link></div>
+          <div className={styles.footerSimple}>
+            <img 
+              src={isDark ? '/logo_sombre.png' : '/logo_jour.png'} 
+              alt="Novelya" 
+              className={styles.footerLogo} 
+            />
+            <p>Discover, read and track webnovels with real imported metadata.</p>
           </div>
           <div className={styles.copyright}>© 2026 Novelya. All rights reserved.</div>
         </div>

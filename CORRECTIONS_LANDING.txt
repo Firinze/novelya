@@ -1,0 +1,59 @@
+﻿# ========================================
+# RESUME DES CORRECTIONS APPLIQUEES
+# ========================================
+
+## Fichiers modifies:
+- app/routes/landing.tsx
+- app/routes/landing.module.css
+
+## Backups crees:
+- app/routes/landing.tsx.backup
+- app/routes/landing.tsx.backup2
+- app/routes/landing.module.css.backup
+- app/routes/landing.module.css.backup2
+
+## Changements appliques:
+
+### 1. COULEURS SIMPLIFIEES (landing.tsx)
+   - Avant: 8 couleurs differentes
+   - Apres: 2 couleurs (violet principal + bleu secondaire)
+   - Impact: Design plus coherent et professionnel
+
+### 2. COVERS POUR LES GENRES (landing.tsx)
+   - Ajout de la variable `allNovels`
+   - Chaque carte de genre utilise maintenant le cover d un roman de ce genre
+   - Fallback sur couleur si aucun roman trouve
+   - Impact: Visuellement plus attractif et representatif
+
+### 3. MODE JOUR/NUIT FONCTIONNEL (landing.module.css)
+   - Ajout des variables CSS :root et [data-color-scheme="light"]
+   - Variables pour: backgrounds textes bordures surfaces
+   - La classe .page utilise maintenant var(--landing-bg-*)
+   - Impact: Le toggle jour/nuit fonctionne maintenant correctement
+
+### 4. FOOTER SIMPLIFIE (landing.tsx + landing.module.css)
+   - Avant: 5 colonnes avec liens multiples
+   - Apres: Logo centre + texte simple
+   - Suppression de .footerGrid remplacement par .footerSimple
+   - Impact: Plus epure et moins charge
+
+### 5. AMELIORATIONS CSS CATEGORIES
+   - Support background-image pour les covers
+   - Ajout de ::after pour overlay supplementaire
+   - Meilleure gestion de lopacite et des gradients
+   - Impact: Cartes plus lisibles avec covers en arriere-plan
+
+## Pour tester:
+1. Demarrer le serveur: pnpm run dev
+2. Visiter: http://localhost:5173
+3. Verifier:
+   - Les categories ont des covers en arriere-plan
+   - Seulement 2 couleurs utilisees (violet/bleu)
+   - Le toggle jour/nuit change tout le theme
+   - Le footer est simple (logo + texte)
+
+## Pour annuler:
+Si besoin de revenir en arriere:
+  Copy-Item app\routes\landing.tsx.backup app\routes\landing.tsx -Force
+  Copy-Item app\routes\landing.module.css.backup app\routes\landing.module.css -Force
+

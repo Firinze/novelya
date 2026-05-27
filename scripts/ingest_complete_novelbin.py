@@ -634,26 +634,47 @@ class NovelyaDb:
             seen.add(slug)
             rows.append((clean, slug))
 
+        # FIX 1 : tri par slug pour garantir un ordre d'acquisition des verrous
+        # identique entre tous les workers, ce qui elimine la grande majorite des deadlocks.
+        rows.sort(key=lambda r: r[1])
+
         with self.conn.cursor() as cur:
             for name, slug in rows:
-                cur.execute(
-                    f"""
-                    insert into {table} (name, slug)
-                    values (%s, %s)
-                    on conflict (slug) do update set name = excluded.name
-                    returning id
-                    """,
-                    (name, slug),
-                )
-                taxonomy_id = cur.fetchone()[0]
-                cur.execute(
-                    f"""
-                    insert into {join_table} (novel_id, {join_column})
-                    values (%s, %s)
-                    on conflict do nothing
-                    """,
-                    (novel_id, taxonomy_id),
-                )
+                # FIX 2 : retry avec backoff exponentiel sur DeadlockDetected.
+                # Filet de securite pour les rares cas ou le tri seul ne suffit pas
+                # (ex : restructuration d'index B-tree sur UUID genere a la volee).
+                for attempt in range(4):
+                    try:
+                        cur.execute(
+                            f"""
+                            insert into {table} (name, slug)
+                            values (%s, %s)
+                            on conflict (slug) do update set name = excluded.name
+                            returning id
+                            """,
+                            (name, slug),
+                        )
+                        taxonomy_id = cur.fetchone()[0]
+                        cur.execute(
+                            f"""
+                            insert into {join_table} (novel_id, {join_column})
+                            values (%s, %s)
+                            on conflict do nothing
+                            """,
+                            (novel_id, taxonomy_id),
+                        )
+                        break  # succes : on sort de la boucle retry
+                    except psycopg.errors.DeadlockDetected:
+                        self.conn.rollback()
+                        if attempt == 3:
+                            raise
+                        wait = 0.05 * (2 ** attempt)  # 50ms, 100ms, 200ms
+                        log(
+                            f"deadlock on {table} slug={slug!r}, retry {attempt + 1}/3 in {wait:.2f}s",
+                            "WARN",
+                            6,
+                        )
+                        time.sleep(wait)
 
     def existing_content_numbers(self, novel_id: str) -> set[int]:
         with self.conn.cursor() as cur:

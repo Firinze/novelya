@@ -1,8 +1,29 @@
+:root {
+  --landing-bg-start: #070b14;
+  --landing-bg-mid: #0b1220;
+  --landing-bg-end: #070b14;
+  --landing-text: #f8fafc;
+  --landing-text-secondary: #cbd5e1;
+  --landing-text-muted: #94a3b8;
+  --landing-border: rgba(255, 255, 255, .08);
+  --landing-surface: rgba(255, 255, 255, .06);
+}
+
+[data-color-scheme="light"] {
+  --landing-bg-start: #f8fafc;
+  --landing-bg-mid: #ffffff;
+  --landing-bg-end: #f1f5f9;
+  --landing-text: #0f172a;
+  --landing-text-secondary: #475569;
+  --landing-text-muted: #64748b;
+  --landing-border: rgba(0, 0, 0, .08);
+  --landing-surface: rgba(0, 0, 0, .02);
+}
+
 .page {
   min-height: 100vh;
-  background:
-    linear-gradient(180deg, #070b14 0%, #0b1220 44%, #070b14 100%);
-  color: #f8fafc;
+  background: linear-gradient(180deg, var(--landing-bg-start) 0%, var(--landing-bg-mid) 44%, var(--landing-bg-end) 100%);
+  color: var(--landing-text);
   overflow-x: hidden;
 }
 
@@ -289,14 +310,23 @@
   padding: 16px;
   position: relative;
   overflow: hidden;
+  background-size: cover;
+  background-position: center;
 }
 
 .categoryCard::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, var(--accent), transparent 68%);
-  opacity: .36;
+  background: linear-gradient(180deg, var(--accent), rgba(0, 0, 0, .85) 68%);
+  opacity: .92;
+}
+
+.categoryCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .6) 100%);
 }
 
 .categoryCard strong,
@@ -595,17 +625,24 @@
   padding: 54px 0 28px;
 }
 
-.footerGrid {
-  display: grid;
-  grid-template-columns: 1.4fr repeat(4, 1fr);
-  gap: 44px;
+.footerSimple {
+  text-align: center;
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 .footerLogo {
   width: 132px;
   height: auto;
   object-fit: contain;
-  margin-bottom: 16px;
+  margin: 0 auto 16px;
+  display: block;
+}
+
+.footerSimple p {
+  color: var(--landing-text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .footer p,
@@ -668,9 +705,11 @@
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .footerGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .footerSimple {
+  text-align: center;
+  max-width: 480px;
+  margin: 0 auto;
+}
 }
 
 @media (max-width: 640px) {
@@ -747,9 +786,11 @@
     flex-direction: column;
   }
 
-  .footerGrid {
-    grid-template-columns: 1fr;
-  }
+  .footerSimple {
+  text-align: center;
+  max-width: 480px;
+  margin: 0 auto;
+}
 }
 
 @media (max-width: 430px) {
