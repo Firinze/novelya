@@ -8,7 +8,7 @@
   --landing-surface: #121A2B;
   --landing-primary: #7C4DFF;
   --landing-primary-hover: #9B6BFF;
-  --landing-card-overlay: rgba(11, 16, 32, 0.76);
+  --landing-card-overlay: rgba(11, 16, 32, 0.45);
   --landing-hero-overlay: rgba(11, 16, 32, 0.88);
 
   min-height: 100vh;
@@ -29,7 +29,7 @@
   --landing-surface: #FFFFFF;
   --landing-primary: #7C4DFF;
   --landing-primary-hover: #673AB7;
-  --landing-card-overlay: rgba(245, 247, 252, 0.8);
+  --landing-card-overlay: rgba(11, 16, 32, 0.45);
   --landing-hero-overlay: rgba(245, 247, 252, 0.9);
 }
 
@@ -362,7 +362,11 @@
   inset: 0;
   background: var(--landing-card-overlay);
   z-index: 0;
-  transition: background-color 0.25s ease;
+  transition: background-color 0.2s ease;
+}
+
+.categoryCard:hover::before {
+  background: rgba(11, 16, 32, 0.6);
 }
 
 .categoryCard strong {
@@ -370,7 +374,9 @@
   z-index: 1;
   display: block;
   font-size: 15px;
-  color: var(--landing-text);
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
 .trendingLayout {
@@ -784,5 +790,56 @@
   .cta {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+/* Bandeau de couvertures défilant infini */
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  width: 100%;
+  padding: 8px 0;
+  margin: 10px 0 0;
+  display: flex;
+}
+
+.marqueeTrack {
+  display: flex;
+  gap: 16px;
+  animation: scrollMarquee 36s linear infinite;
+}
+
+.marqueeTrack:hover {
+  animation-play-state: paused;
+}
+
+.marqueeItem {
+  width: 120px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--landing-border);
+}
+
+.marqueeItem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.marqueeItem:hover {
+  transform: scale(1.08) translateY(-4px);
+  z-index: 10;
+}
+
+@keyframes scrollMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-50% - 8px));
   }
 }

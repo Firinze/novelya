@@ -41,8 +41,65 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+import { useEffect, useState } from "react";
+import { useNavigation } from "react-router";
+
 export default function App() {
-  return <Outlet />;
+  const navigation = useNavigation();
+  const isLoading = navigation.state === "loading";
+  const [progress, setProgress] = useState(0);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isLoading) {
+      setVisible(true);
+      setProgress(20);
+      timer = setInterval(() => {
+        setProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(timer);
+            return 90;
+          }
+          return prev + 10;
+        });
+      }, 150);
+    } else {
+      setProgress(100);
+      timer = setTimeout(() => {
+        setVisible(false);
+        setProgress(0);
+      }, 250);
+    }
+    return () => {
+      clearInterval(timer);
+      clearTimeout(timer);
+    };
+  }, [isLoading]);
+
+  return (
+    <>
+      {visible && (
+        <>
+          <div 
+            className="loading-bar" 
+            style={{ 
+              width: `${progress}%`, 
+              opacity: progress > 0 && progress < 100 ? 1 : 0 
+            }} 
+          />
+          <div className="global-spinner">
+            <div className="spinner-dot"></div>
+            <div className="spinner-dot"></div>
+            <div className="spinner-dot"></div>
+          </div>
+        </>
+      )}
+      <div className="app-page-enter">
+        <Outlet />
+      </div>
+    </>
+  );
 }
 
 export const ErrorBoundary = ErrorBoundaryRoot;

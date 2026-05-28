@@ -1,4 +1,5 @@
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate, useFetcher } from 'react-router';
 import {
   IconSearch,
   IconBell,
@@ -91,6 +92,29 @@ export function NovelyaTopbar({ title, breadcrumb, user, unreadCount }: TopbarPr
   const resolvedTitle = title ?? routeMeta.title;
   const resolvedBreadcrumb = breadcrumb ?? routeMeta.breadcrumb;
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const fetcher = useFetcher<{ novels: any[] }>();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Charger les suggestions au fur et à mesure de la saisie
+  useEffect(() => {
+    if (searchQuery.trim().length >= 1) {
+      fetcher.load(`/explore?suggest=true&q=${encodeURIComponent(searchQuery)}`);
+    }
+  }, [searchQuery]);
+
+  // Fermer le menu si clic en dehors
+  useEffect(() => {
+    const clickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', clickOutside);
+    return () => document.removeEventListener('mousedown', clickOutside);
+  }, []);
+
   const toggleTheme = () => {
     setColorScheme(resolvedScheme === 'dark' ? 'light' : 'dark');
   };
@@ -118,15 +142,63 @@ export function NovelyaTopbar({ title, breadcrumb, user, unreadCount }: TopbarPr
         </div>
       </div>
 
-      <div className={styles.center}>
-        <button className={styles.searchBar} onClick={() => navigate('/explore')} aria-label="Search novels">
-          <IconSearch size={16} className={styles.searchIcon} />
-          <span className={styles.searchPlaceholder}>Search novels, genres, tags...</span>
-          <span className={styles.searchShortcut}>
-            <IconCommand size={12} />
-            K
-          </span>
-        </button>
+      <div className={styles.center} ref={dropdownRef}>
+        <div className={styles.searchContainer}>
+          <div className={styles.searchBox}>
+            <IconSearch size={16} className={styles.searchIcon} />
+            <input
+              type="text"
+              placeholder="Search novels, genres, tags..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowDropdown(true);
+              }}
+              onFocus={() => setShowDropdown(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setShowDropdown(false);
+                  navigate(`/explore?q=${encodeURIComponent(searchQuery)}`);
+                }
+              }}
+              className={styles.searchInput}
+            />
+            <span className={styles.searchShortcut}>
+              <IconCommand size={12} />
+              K
+            </span>
+          </div>
+
+          {showDropdown && searchQuery && (
+            <div className={styles.searchDropdown}>
+              {fetcher.data?.novels && fetcher.data.novels.length > 0 ? (
+                fetcher.data.novels.slice(0, 5).map((n: any) => (
+                  <Link
+                    key={n.id}
+                    to={`/novel/${n.slug}`}
+                    className={styles.dropdownItem}
+                    onClick={() => setShowDropdown(false)}
+                  >
+                    {n.cover && <img src={n.cover} alt="" className={styles.dropdownCover} />}
+                    <div className={styles.dropdownInfo}>
+                      <span className={styles.dropdownTitle}>{n.title}</span>
+                      <span className={styles.dropdownMeta}>{n.genre} · ★ {n.rating}</span>
+                    </div>
+                  </Link>
+                ))
+              ) : (
+                <div className={styles.dropdownEmpty}>No novels found</div>
+              )}
+              <Link
+                to={`/explore?q=${encodeURIComponent(searchQuery)}`}
+                className={styles.dropdownViewAll}
+                onClick={() => setShowDropdown(false)}
+              >
+                View all results for "{searchQuery}"
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className={styles.right}>

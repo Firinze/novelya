@@ -15,7 +15,7 @@ import {
   IconSparkles,
   IconDotsVertical,
 } from '@tabler/icons-react';
-import { Link, useLoaderData, useNavigate } from 'react-router';
+import { Link, useLoaderData, useNavigate, useFetcher } from 'react-router';
 import { getExploreData } from '~/models/novelya.server';
 import styles from './explore.module.css';
 
@@ -126,9 +126,17 @@ function paginationItems(page: number, totalPages: number) {
 
 export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
+  const isSuggest = url.searchParams.get('suggest') === 'true';
+  const search = url.searchParams.get('q') ?? '';
+
+  if (isSuggest) {
+    const { queryNovels } = (await import('~/models/novelya.server')) as any;
+    const novels = await queryNovels({ search, limit: 10 });
+    return Response.json({ novels });
+  }
+
   const genreSlug = url.searchParams.get('genre') || undefined;
   const status = statusToDb(url.searchParams.get('status'));
-  const search = url.searchParams.get('q') ?? '';
   return getExploreData({
     search,
     genreSlug,
@@ -146,6 +154,7 @@ export async function loader({ request }: { request: Request }) {
 export default function ExplorePage() {
   const data = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const fetcher = useFetcher<{ novels: any[] }>();
   const [query, setQuery] = useState(data.filters.search);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSuggestionType, setActiveSuggestionType] = useState<SuggestionType>('novel');
@@ -163,10 +172,15 @@ export default function ExplorePage() {
   const [savedSearches, setSavedSearches] = useState<Array<{ label: string; path: string }>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Charger les suggestions globales
+  useEffect(() => {
+    if (query.trim().length >= 1) {
+      fetcher.load(`/explore?suggest=true&q=${encodeURIComponent(query)}`);
+    }
+  }, [query]);
+
   const filtered = data.novels;
-  const suggestedNovels = filtered
-    .filter((novel) => !query || novel.title.toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 4);
+  const suggestedNovels = fetcher.data?.novels ?? [];
   const suggestedGenres = data.genres
     .filter((genre) => !query || genre.name.toLowerCase().includes(query.toLowerCase()))
     .slice(0, 8);
@@ -485,7 +499,7 @@ export default function ExplorePage() {
           </div>
         ) : viewMode === 'grid' ? (
           <div className={styles.grid}>
-            {filtered.map((novel, idx) => (
+            {filtered.map((novel: any, idx: number) => (
               <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.gridCard}>
                 <div className={styles.gridImgWrap}>
                   <img src={novel.cover} alt={novel.title} className={styles.gridCover} loading="lazy" />
@@ -543,7 +557,7 @@ export default function ExplorePage() {
           </div>
         ) : (
           <div className={styles.listView}>
-            {filtered.map((novel, idx) => (
+            {filtered.map((novel: any, idx: number) => (
               <Link key={novel.id} to={`/novel/${novel.slug}`} className={styles.listRow}>
                 <span className={styles.listRank}>{firstResult + idx}</span>
                 <img src={novel.cover} alt={novel.title} className={styles.listCover} loading="lazy" />
@@ -557,7 +571,7 @@ export default function ExplorePage() {
                   <p className={styles.listAuthor}>{novel.author}</p>
                   <p className={styles.listSynopsis}>{novel.synopsis}</p>
                   <div className={styles.listTags}>
-                    {novel.tags.slice(0, 3).map((tag) => <span key={tag} className={styles.listTag}>{tag}</span>)}
+                    {novel.tags.slice(0, 3).map((tag: string) => <span key={tag} className={styles.listTag}>{tag}</span>)}
                   </div>
                   <div className={styles.listMeta}>
                     <span className={styles.listMetaItem}>{novel.genre}</span>

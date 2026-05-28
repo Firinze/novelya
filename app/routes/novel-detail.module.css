@@ -934,6 +934,7 @@
 @media (max-width: 1024px) {
   .container {
     grid-template-columns: 1fr;
+    padding: var(--space-6) var(--space-4);
   }
 }
 

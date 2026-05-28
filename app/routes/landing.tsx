@@ -160,6 +160,23 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+        {/* Bandeau défilant de couvertures (Marquee) */}
+        <section className={styles.section}>
+          <div className={styles.container}>
+            <div className={styles.sectionHead}>
+              <h2>Explore Our Library</h2>
+            </div>
+            <div className={styles.marquee}>
+              <div className={styles.marqueeTrack}>
+                {[...allNovels, ...allNovels].slice(0, 30).map((novel, idx) => (
+                  <Link key={`${novel.id}-${idx}`} to={`/novel/${novel.slug}`} className={styles.marqueeItem} title={novel.title}>
+                    {novel.cover && <img src={novel.cover} alt={novel.title} />}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section className={styles.section}>
           <div className={styles.container}>
