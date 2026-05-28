@@ -16,7 +16,7 @@ export default function AppLayout() {
     <div className={styles.appShell}>
       <NovelyaSidebar />
       <NovelyaTopbar user={user} unreadCount={unreadCount} />
-      <main className={styles.main}>
+      <main className={`${styles.main} app-page-enter`}>
         <Outlet />
       </main>
       <NovelyaBottomNav />

@@ -95,9 +95,7 @@ export default function App() {
           </div>
         </>
       )}
-      <div className="app-page-enter">
-        <Outlet />
-      </div>
+      <Outlet />
     </>
   );
 }

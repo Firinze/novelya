@@ -455,7 +455,7 @@ async function countNovels(options: NovelQueryOptions = {}) {
   return Number(row?.value ?? 0);
 }
 
-async function queryNovels(options: NovelQueryOptions = {}): Promise<NovelView[]> {
+export async function queryNovels(options: NovelQueryOptions = {}): Promise<NovelView[]> {
   const db = getDb();
   const conditions = await buildNovelConditions(options);
   if (!conditions) return [];

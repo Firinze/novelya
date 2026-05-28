@@ -487,16 +487,39 @@ class NovelBinClient:
 
 class NovelyaDb:
     def __init__(self, database_url: str) -> None:
+        self.database_url = database_url
         self.conn = psycopg.connect(database_url)
 
+    def reconnect(self) -> None:
+        try:
+            self.conn.close()
+        except Exception:
+            pass
+        self.conn = psycopg.connect(self.database_url)
+
     def close(self) -> None:
-        self.conn.close()
+        try:
+            self.conn.close()
+        except Exception:
+            pass
 
     def commit(self) -> None:
-        self.conn.commit()
+        try:
+            self.conn.commit()
+        except (psycopg.OperationalError, psycopg.InterfaceError) as exc:
+            log(f"Database commit failed, trying to reconnect... ({exc})", "WARN")
+            try:
+                self.reconnect()
+                self.conn.commit()
+            except Exception as e:
+                log(f"Reconnected commit failed: {e}", "ERROR")
+                raise
 
     def rollback(self) -> None:
-        self.conn.rollback()
+        try:
+            self.conn.rollback()
+        except Exception:
+            pass
 
     def upsert_source(self) -> str:
         with self.conn.cursor() as cur:
@@ -530,20 +553,31 @@ class NovelyaDb:
             return str(cur.fetchone()[0])
 
     def finish_run(self, run_id: str, status: str, pages_seen: int, novels_seen: int, chapters_seen: int, errors: list[dict[str, Any]]) -> None:
-        with self.conn.cursor() as cur:
-            cur.execute(
-                """
-                update scrape_runs
-                set status = %s,
-                    pages_seen = %s,
-                    novels_seen = %s,
-                    chapters_seen = %s,
-                    errors = %s,
-                    finished_at = now()
-                where id = %s
-                """,
-                (status, pages_seen, novels_seen, chapters_seen, Jsonb(errors), run_id),
-            )
+        def _run_query():
+            with self.conn.cursor() as cur:
+                cur.execute(
+                    """
+                    update scrape_runs
+                    set status = %s,
+                        pages_seen = %s,
+                        novels_seen = %s,
+                        chapters_seen = %s,
+                        errors = %s,
+                        finished_at = now()
+                    where id = %s
+                    """,
+                    (status, pages_seen, novels_seen, chapters_seen, Jsonb(errors), run_id),
+                )
+        try:
+            _run_query()
+        except (psycopg.OperationalError, psycopg.InterfaceError) as exc:
+            log(f"Database connection lost during finish_run, trying to reconnect... ({exc})", "WARN")
+            try:
+                self.reconnect()
+                _run_query()
+            except Exception as e:
+                log(f"Reconnected finish_run failed: {e}", "ERROR")
+                raise
 
     def upsert_novel(self, source_id: str, preview: NovelPreview, detail: NovelDetail) -> str:
         title = detail.title or preview.title
@@ -1151,8 +1185,11 @@ def main() -> int:
             persist_report()
 
         status = "partial" if errors else "success"
-        db.finish_run(run_id, status, pages_seen, novels_seen, chapters_seen, errors)
-        db.commit()
+        try:
+            db.finish_run(run_id, status, pages_seen, novels_seen, chapters_seen, errors)
+            db.commit()
+        except Exception as db_exc:
+            log(f"Could not update final status in database (connection lost): {db_exc}", "ERROR")
         persist_report(status)
         log(f"DONE status={status} pages={pages_seen} novels={novels_seen} chapters={chapters_seen} errors={len(errors)}")
         if errors:

@@ -100,7 +100,7 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} app-page-enter`}>
       <header className={styles.header}>
         <div className={styles.container}>
           <nav className={styles.nav} aria-label="Main navigation">
