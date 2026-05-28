@@ -43,8 +43,8 @@ export async function action({ request }: { request: Request }) {
 }
 
 export default function NovelDetailPage() {
-  const { novel, chapters, related, stats } = useLoaderData<typeof loader>();
-  const [activeTab, setActiveTab] = useState<'about' | 'chapters'>('about');
+  const { novel, chapters, related, stats, authorWorks } = useLoaderData<typeof loader>();
+  const [activeTab, setActiveTab] = useState<'about' | 'chapters' | 'works'>('about');
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const continueChapter = novel.currentChapter ?? 1;
@@ -122,7 +122,7 @@ export default function NovelDetailPage() {
           </div>
 
           <div className={styles.tabsRow} role="tablist">
-            {(['about', 'chapters'] as const).map((tab) => (
+            {(['about', 'chapters', 'works'] as const).map((tab) => (
               <button
                 key={tab}
                 role="tab"
@@ -132,6 +132,7 @@ export default function NovelDetailPage() {
               >
                 {tab === 'about' && 'About'}
                 {tab === 'chapters' && `Chapters ${novel.chapters}`}
+                {tab === 'works' && `Author's Works`}
               </button>
             ))}
           </div>
@@ -200,6 +201,30 @@ export default function NovelDetailPage() {
                   <span>View all {novel.chapters} chapters</span>
                   <IconChevronDown size={14} />
                 </Link>
+              </div>
+            )}
+
+            {activeTab === 'works' && (
+              <div className={styles.worksTab}>
+                <div className={styles.chaptersHeader}>
+                  <h3 className={styles.sectionTitle}>Other Works by {novel.author}</h3>
+                </div>
+                {authorWorks && authorWorks.length > 0 ? (
+                  <div className={styles.worksGrid}>
+                    {authorWorks.map((item) => (
+                      <Link key={item.id} to={`/novel/${item.slug}`} className={styles.workCard}>
+                        {item.cover && <img src={item.cover} alt={item.title} className={styles.workCover} />}
+                        <div className={styles.workInfo}>
+                          <h4 className={styles.workTitle}>{item.title}</h4>
+                          <span className={styles.workRating}>★ {item.rating || 'N/A'}</span>
+                          <span className={styles.workChapters}>{item.chapters} chapters</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.emptyText}>No other works found for this author.</p>
+                )}
               </div>
             )}
           </div>

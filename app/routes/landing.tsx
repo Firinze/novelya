@@ -168,27 +168,38 @@ export default function LandingPage() {
               <Link to="/explore">View all <IconChevronRight size={14} /></Link>
             </div>
             <div className={styles.categoryGrid}>
-              {categories.map((genre, index) => {
-                // Trouver un roman de ce genre pour utiliser son cover
-                const genreNovel = allNovels.find(
-                  novel => novel.genres.some(g => g.toLowerCase() === genre.name.toLowerCase())
-                );
-                
-                return (
-                  <Link
-                    key={genre.slug}
-                    to={`/category/${genre.slug}`}
-                    className={styles.categoryCard}
-                    style={{ 
-                      '--accent': categoryColors[index % categoryColors.length],
-                      backgroundImage: genreNovel ? `url(${genreNovel.cover})` : 'none'
-                    } as CSSProperties}
-                  >
-                    <strong>{genre.name}</strong>
-                    <span>{genre.count} novels</span>
-                  </Link>
-                );
-              })}
+              {(() => {
+                const usedCovers = new Set<string>();
+                return categories.map((genre, index) => {
+                  const genreNovel = allNovels.find(
+                    novel => {
+                      if (!novel.cover) return false;
+                      const matchesGenre = novel.genres.some(g => g.toLowerCase() === genre.name.toLowerCase());
+                      return matchesGenre && !usedCovers.has(novel.cover);
+                    }
+                  ) ?? allNovels.find(
+                    novel => novel.genres.some(g => g.toLowerCase() === genre.name.toLowerCase())
+                  );
+
+                  if (genreNovel?.cover) {
+                    usedCovers.add(genreNovel.cover);
+                  }
+
+                  return (
+                    <Link
+                      key={genre.slug}
+                      to={`/category/${genre.slug}`}
+                      className={styles.categoryCard}
+                      style={{ 
+                        '--accent': categoryColors[index % categoryColors.length],
+                        backgroundImage: genreNovel ? `url(${genreNovel.cover})` : 'none'
+                      } as CSSProperties}
+                    >
+                      <strong>{genre.name}</strong>
+                    </Link>
+                  );
+                });
+              })()}
             </div>
           </div>
         </section>
@@ -315,9 +326,8 @@ export default function LandingPage() {
               alt="Novelya" 
               className={styles.footerLogo} 
             />
-            <p>Discover, read and track webnovels with real imported metadata.</p>
+            <p>Discover, read and track webnovels with real imported metadata. © 2026 Novelya. All rights reserved.</p>
           </div>
-          <div className={styles.copyright}>© 2026 Novelya. All rights reserved.</div>
         </div>
       </footer>
     </div>

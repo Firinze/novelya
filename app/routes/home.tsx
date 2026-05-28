@@ -31,17 +31,25 @@ export default function HomePage() {
   const popularWeekCovers = coverList(data.popularWeek);
   const recommendedCovers = coverList(data.recommended);
   const topFantasyCovers = coverList(data.topFantasy.length > 0 ? data.topFantasy : data.trendingToday);
-  const streakDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => ({
-    day,
-    checked: index < Math.min(data.stats.streakDays, 7),
-  }));
+  const streakDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => {
+    const activity = data.stats.weeklyActivity?.[index];
+    return {
+      day,
+      checked: Boolean(activity?.read),
+    };
+  });
   const completionPercent = data.stats.totalNovels > 0 ? Math.round((data.stats.completed / data.stats.totalNovels) * 100) : 0;
   const activeDayIndex = (new Date().getDay() + 6) % 7;
-  const weeklyBars = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => ({
-    day,
-    height: index === activeDayIndex && data.stats.readTimeSeconds > 0 ? 80 : 8,
-    active: index === activeDayIndex,
-  }));
+  const weeklyBars = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => {
+    const activity = data.stats.weeklyActivity?.[index];
+    const durationSeconds = activity?.secondsRead ?? 0;
+    const height = durationSeconds > 0 ? Math.min(80, Math.max(12, Math.round((durationSeconds / 3600) * 80))) : 8;
+    return {
+      day,
+      height,
+      active: index === activeDayIndex,
+    };
+  });
   const toggleSavedTrending = (id: string) =>
     setSavedTrendingIds((items) => {
       const next = new Set(items);

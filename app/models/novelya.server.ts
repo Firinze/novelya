@@ -684,6 +684,10 @@ export async function getNovelDetailData(identifier: string, request: Request) {
     .where(and(eq(libraryItems.userId, user.id), eq(libraryItems.novelId, resolved.novel.id)))
     .limit(1);
 
+  const authorWorks = resolved.novel.authorName
+    ? (await queryNovels({ search: resolved.novel.authorName, limit: 10 })).filter((n) => n.id !== resolved.novel.id)
+    : [];
+
   return {
     user,
     novel: {
@@ -695,6 +699,7 @@ export async function getNovelDetailData(identifier: string, request: Request) {
     chapters: mapChapterRows(chapterRows),
     related: await queryNovels({ genreSlug: novel.genres[0]?.toLowerCase().replace(/\s+/g, '-') || undefined, order: 'rating', limit: 4 }),
     stats: await getNovelCommunityStats(resolved.novel.id),
+    authorWorks,
   };
 }
 
@@ -1089,6 +1094,41 @@ export async function getUserReadingStats(userId: string) {
   const time = timeResult.rows[0] as { seconds?: number } | undefined;
   const streak = streakResult.rows[0] as { days?: number } | undefined;
 
+  // Calculer l'activité de la semaine courante (Lundi à Dimanche)
+  const today = new Date();
+  const dayOfWeek = today.getDay(); // 0 = Dimanche, 1 = Lundi, ...
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + mondayOffset);
+
+  const daysOfWeek: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    daysOfWeek.push(d.toISOString().slice(0, 10));
+  }
+
+  const weeklyStatsRows = daysOfWeek.length > 0 
+    ? await db
+        .select()
+        .from(readingDayStats)
+        .where(and(eq(readingDayStats.userId, userId), inArray(readingDayStats.day, daysOfWeek)))
+    : [];
+
+  const weeklyStatsMap = new Map(weeklyStatsRows.map(row => [row.day, row]));
+
+  const weeklyActivity = daysOfWeek.map((dayStr) => {
+    const stats = weeklyStatsMap.get(dayStr);
+    const secondsRead = stats?.secondsRead ?? 0;
+    const chaptersRead = stats?.chaptersRead ?? 0;
+    return {
+      dayStr,
+      secondsRead,
+      chaptersRead,
+      read: secondsRead > 0 || chaptersRead > 0
+    };
+  });
+
   const seconds = Number(time?.seconds ?? 0);
   return {
     totalNovels: Number(total?.value ?? 0),
@@ -1099,6 +1139,7 @@ export async function getUserReadingStats(userId: string) {
     readTimeSeconds: seconds,
     readTimeLabel: seconds >= 3600 ? `${Math.round(seconds / 3600)}h` : `${Math.round(seconds / 60)}m`,
     streakDays: Number(streak?.days ?? 0),
+    weeklyActivity,
   };
 }
 

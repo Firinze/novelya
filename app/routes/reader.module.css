@@ -777,6 +777,7 @@
   .backLink { display: none; }
   .topIconBtn { display: none; }
   .topAvatar { display: none; }
+  .novelDropdownBtn { max-width: 140px; }
   /* The topBtn (Focus Mode) stays visible */
   /* The topCenter (novel title) stays visible */
 
